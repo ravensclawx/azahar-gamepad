@@ -29,8 +29,7 @@ void ConfigureWiiUGamePad::SetConfiguration() {
     ui->screen_layout_combobox->setCurrentIndex(
         static_cast<int>(Settings::values.wiiu_gamepad_screen_layout.GetValue()));
     ui->use_integer_scaling->setChecked(Settings::values.wiiu_gamepad_integer_scaling.GetValue());
-    ui->toggle_linear_filter->setChecked(
-        Settings::values.wiiu_gamepad_linear_filtering.GetValue());
+    ui->toggle_linear_filter->setChecked(Settings::values.wiiu_gamepad_linear_filtering.GetValue());
     ui->toggle_linear_filter->setEnabled(!ui->use_integer_scaling->isChecked());
     ui->audio_output_combobox->setCurrentIndex(
         static_cast<int>(Settings::values.wiiu_gamepad_sound_output.GetValue()));

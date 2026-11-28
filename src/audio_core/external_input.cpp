@@ -72,7 +72,8 @@ public:
             return out;
         }
         // to the rate the application asked for, linearly; then its sample size and sign
-        const double step = static_cast<double>(ExternalMicrophone::SampleRate) / parameters.sample_rate;
+        const double step =
+            static_cast<double>(ExternalMicrophone::SampleRate) / parameters.sample_rate;
         const bool is_unsigned = parameters.sign == Signedness::Unsigned;
         const double n = static_cast<double>(in.size());
         for (; position < n; position += step) {

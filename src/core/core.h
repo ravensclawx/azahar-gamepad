@@ -327,7 +327,8 @@ public:
         return video_dumper;
     }
 
-    /// Another place the screens and the sound go to (extra_output.h); null: none. Kept across resets.
+    /// Another place the screens and the sound go to (extra_output.h); null: none. Kept across
+    /// resets.
     void SetExtraOutput(std::shared_ptr<const ExtraOutput> output);
 
     std::unique_ptr<PerfStats> perf_stats;

@@ -9,10 +9,11 @@ class System;
 }
 
 /**
- * The Wii U GamePad in Azahar's window: what the GamePad shows and plays (input_common/wiiu_gamepad is the
- * connection, and its controls are the 3DS's through the "wiiu_gamepad" input engine).
- * While a game runs it shows the 3DS's screens as Configure > Controls > GamePad sets them (the bottom screen alone, or
- * both side by side) and plays the sound; while none runs, Azahar's logo and what to do.
+ * The Wii U GamePad in Azahar's window: what the GamePad shows and plays (input_common/wiiu_gamepad
+ * is the connection, and its controls are the 3DS's through the "wiiu_gamepad" input engine). While
+ * a game runs it shows the 3DS's screens as Configure > Controls > GamePad sets them (the bottom
+ * screen alone, or both side by side) and plays the sound; while none runs, Azahar's logo and what
+ * to do.
  */
 namespace WiiUGamePad {
 

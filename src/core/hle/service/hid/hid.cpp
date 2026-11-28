@@ -18,9 +18,9 @@
 #include "core/hle/kernel/shared_memory.h"
 #include "core/hle/kernel/shared_page.h"
 #include "core/hle/service/hid/hid.h"
-#include "core/hle/service/hid/wiiu_gamepad.h"
 #include "core/hle/service/hid/hid_spvr.h"
 #include "core/hle/service/hid/hid_user.h"
+#include "core/hle/service/hid/wiiu_gamepad.h"
 #include "core/hle/service/ir/ir_rst.h"
 #include "core/hle/service/ir/ir_user.h"
 #include "core/hle/service/service.h"
@@ -118,12 +118,12 @@ DirectionState GetStickDirectionState(s16 circle_pad_x, s16 circle_pad_y) {
 void Module::LoadInputDevices() {
     LOG_DEBUG(Frontend, "Loading input devices");
     // (each with the Wii U GamePad's beside it: wiiu_gamepad.h)
-    for (int i = Settings::NativeButton::BUTTON_HID_BEGIN; i < Settings::NativeButton::BUTTON_HID_END;
-         i++) {
-        buttons[i - Settings::NativeButton::BUTTON_HID_BEGIN] = WiiUGamePad::WithButton(
-            Input::CreateDevice<Input::ButtonDevice>(
-                Settings::values.current_input_profile.buttons[i]),
-            i);
+    for (int i = Settings::NativeButton::BUTTON_HID_BEGIN;
+         i < Settings::NativeButton::BUTTON_HID_END; i++) {
+        buttons[i - Settings::NativeButton::BUTTON_HID_BEGIN] =
+            WiiUGamePad::WithButton(Input::CreateDevice<Input::ButtonDevice>(
+                                        Settings::values.current_input_profile.buttons[i]),
+                                    i);
     }
     circle_pad = WiiUGamePad::WithAnalog(
         Input::CreateDevice<Input::AnalogDevice>(

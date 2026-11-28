@@ -50,8 +50,9 @@ public:
 };
 
 /**
- * Where the 3DS's screens are on the GamePad: the bottom screen alone (Bottom Screen) or both, the top one on the
- * left (Side by Side), as large as fits, or (Use Integer Scaling) the largest whole multiple of their size; centred
+ * Where the 3DS's screens are on the GamePad: the bottom screen alone (Bottom Screen) or both, the
+ * top one on the left (Side by Side), as large as fits, or (Use Integer Scaling) the largest whole
+ * multiple of their size; centred
  */
 Layout::FramebufferLayout GamePadLayout() {
     const bool both = Settings::values.wiiu_gamepad_screen_layout.GetValue() ==
@@ -82,8 +83,8 @@ Layout::FramebufferLayout GamePadLayout() {
 }
 
 /**
- * Azahar's picture on the GamePad while no game runs: black, Azahar's logo, and under it what to do (as the GamePad
- * app's waiting screen is laid out: gamepad/waiting.h)
+ * Azahar's picture on the GamePad while no game runs: black, Azahar's logo, and under it what to do
+ * (as the GamePad app's waiting screen is laid out: gamepad/waiting.h)
  */
 std::vector<u32> IdlePicture() {
     QImage image(ScreenWidth, ScreenHeight, QImage::Format_RGB32);
@@ -93,9 +94,9 @@ std::vector<u32> IdlePicture() {
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     const int logo_size = 192, gap = 28, line = 28;
     const int top = (ScreenHeight - (logo_size + gap + 2 * line + 4)) / 2;
-    const QImage logo = QImage(QStringLiteral(":/icons/default/256x256/azahar.png"))
-                            .scaled(logo_size, logo_size, Qt::KeepAspectRatio,
-                                    Qt::SmoothTransformation);
+    const QImage logo =
+        QImage(QStringLiteral(":/icons/default/256x256/azahar.png"))
+            .scaled(logo_size, logo_size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     painter.drawImage((ScreenWidth - logo.width()) / 2, top, logo);
     QFont font = painter.font();
     font.setPixelSize(24);

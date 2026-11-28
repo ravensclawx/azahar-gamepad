@@ -11,11 +11,13 @@
 namespace Core {
 
 /**
- * Another place the emulated 3DS's screens and sound go to besides the computer's (e.g. a Wii U GamePad), set with
- * System::SetExtraOutput. The system hands it to every renderer and DSP it creates, so it lasts across resets.
+ * Another place the emulated 3DS's screens and sound go to besides the computer's (e.g. a Wii U
+ * GamePad), set with System::SetExtraOutput. The system hands it to every renderer and DSP it
+ * creates, so it lasts across resets.
  */
 struct ExtraOutput {
-    /// The screens of every frame, drawn into this layout (RendererBase::SetFrameOutput); none if empty
+    /// The screens of every frame, drawn into this layout (RendererBase::SetFrameOutput); none if
+    /// empty
     Layout::FramebufferLayout layout{};
     bool linear_filtering = false;
     VideoCore::RendererBase::FrameOutputCallback frame;

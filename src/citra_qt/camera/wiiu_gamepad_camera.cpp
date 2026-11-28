@@ -16,9 +16,10 @@ extern "C" {
 namespace Camera {
 
 /**
- * The GamePad's camera, decoded: frames come from the GamePad's connection (its own thread) as H.264 access units
- * (Annex B, with their parameter sets), each one decoded as it comes, in order (later frames need the ones before).
- * Shared by every emulated camera that shows it; the GamePad sends its camera while one of them captures.
+ * The GamePad's camera, decoded: frames come from the GamePad's connection (its own thread) as
+ * H.264 access units (Annex B, with their parameter sets), each one decoded as it comes, in order
+ * (later frames need the ones before). Shared by every emulated camera that shows it; the GamePad
+ * sends its camera while one of them captures.
  */
 class WiiUGamePadFeed {
 public:
@@ -81,8 +82,7 @@ private:
             return;
         }
         if (on) {
-            client->SetCameraSink(
-                [this](const u8* h264, std::size_t size) { Decode(h264, size); });
+            client->SetCameraSink([this](const u8* h264, std::size_t size) { Decode(h264, size); });
         } else {
             client->SetCameraSink(nullptr);
         }

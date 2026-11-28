@@ -118,8 +118,9 @@ private:
     FrameDumperOpenGL frame_dumper;
     GLsync previous_game_frame_fence{};
 
-    /// The frame output (RendererBase::SetFrameOutput): drawn into its own framebuffer, read into one of two pixel
-    /// buffers without waiting, and handed over once the GPU is done with it (a frame or so later)
+    /// The frame output (RendererBase::SetFrameOutput): drawn into its own framebuffer, read into
+    /// one of two pixel buffers without waiting, and handed over once the GPU is done with it (a
+    /// frame or so later)
     OGLFramebuffer frame_output_framebuffer;
     OGLRenderbuffer frame_output_renderbuffer;
     std::array<OGLBuffer, 2> frame_output_buffers;

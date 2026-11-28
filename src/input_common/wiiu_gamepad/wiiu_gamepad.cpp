@@ -23,26 +23,26 @@ namespace InputCommon::WiiUGamePad {
 
 namespace {
 
-constexpr char AppTag[] = "AZHR"; ///< The Azahar app on the GamePad (gamepad/app.h)
+constexpr char AppTag[] = "AZHR";     ///< The Azahar app on the GamePad (gamepad/app.h)
 constexpr float StickRange = 1100.0f; ///< the sticks at full tilt (measured on a GamePad)
 constexpr float StickDeadzone = 0.06f;
 
 /**
- * The GamePad's motion sensors, raw (wupstream_input_t: accel[3], gyro[3]), into the 3DS's axes and units, as
- * Input::MotionDevice reports them (accel in g, gyro in deg/s; the same axes as Azahar's SDL motion: the GamePad
- * lying flat, face up, reads gravity as (0, -1, 0) like a 3DS lying flat).
+ * The GamePad's motion sensors, raw (wupstream_input_t: accel[3], gyro[3]), into the 3DS's axes and
+ * units, as Input::MotionDevice reports them (accel in g, gyro in deg/s; the same axes as Azahar's
+ * SDL motion: the GamePad lying flat, face up, reads gravity as (0, -1, 0) like a 3DS lying flat).
  *
- * MEASURED: the accelerometer reads about 8200 per g, lying flat face up z is about -8200 (Linux's hid-wiiu-drc
- * patches say about 7900).
- * INFERRED, to be checked on a real GamePad (tilt it and watch Configure > Controls > Motion / the game):
- *  - the accelerometer's axes: x to the right, y to the bottom edge, z into the screen (right-handed; z is the one
- *    known from the measurement above, x and y are assumed),
- *  - the gyroscope's order is roll, yaw, pitch (libdrc's documentation of the input report): rotation about z, y, x,
- *    right-handed about the axes above,
- *  - the gyroscope's scale: unknown. GyroDefaultRawPerDegree is a guess (wupstream's padtest example shows gyro/64 as
- *    a full bar for a brisk turn); MotionCalibration measures the real scale against gravity while the GamePad is
- *    turned, and logs it.
- * Changing an axis or a sign here is all a correction takes.
+ * MEASURED: the accelerometer reads about 8200 per g, lying flat face up z is about -8200 (Linux's
+ * hid-wiiu-drc patches say about 7900). INFERRED, to be checked on a real GamePad (tilt it and
+ * watch Configure > Controls > Motion / the game):
+ *  - the accelerometer's axes: x to the right, y to the bottom edge, z into the screen
+ * (right-handed; z is the one known from the measurement above, x and y are assumed),
+ *  - the gyroscope's order is roll, yaw, pitch (libdrc's documentation of the input report):
+ * rotation about z, y, x, right-handed about the axes above,
+ *  - the gyroscope's scale: unknown. GyroDefaultRawPerDegree is a guess (wupstream's padtest
+ * example shows gyro/64 as a full bar for a brisk turn); MotionCalibration measures the real scale
+ * against gravity while the GamePad is turned, and logs it. Changing an axis or a sign here is all
+ * a correction takes.
  */
 constexpr float AccelRawPerG = 8200.0f;
 constexpr float GyroDefaultRawPerDegree = 64.0f;
@@ -63,11 +63,12 @@ Common::Vec3<float> To3DSGyro(const Common::Vec3<float>& pad, float raw_per_degr
 }
 
 /**
- * The gyroscope's scale, measured against gravity: while the GamePad turns slowly (the accelerometer reading about
- * 1 g, so it shows gravity alone), gravity turns in the GamePad's axes as fast as the GamePad turns about the axes
- * across it. Over windows of a quarter of a second: the angle gravity turned through (from the accelerometer) and the
- * raw gyroscope's turn across gravity, integrated; their ratio is raw units per degree. The median of the last
- * windows is used once there are enough of them. Also the gyroscope's offset at rest.
+ * The gyroscope's scale, measured against gravity: while the GamePad turns slowly (the
+ * accelerometer reading about 1 g, so it shows gravity alone), gravity turns in the GamePad's axes
+ * as fast as the GamePad turns about the axes across it. Over windows of a quarter of a second: the
+ * angle gravity turned through (from the accelerometer) and the raw gyroscope's turn across
+ * gravity, integrated; their ratio is raw units per degree. The median of the last windows is used
+ * once there are enough of them. Also the gyroscope's offset at rest.
  */
 class MotionCalibration {
 public:
@@ -123,10 +124,11 @@ public:
             std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 2, sorted.end());
             const float median = sorted[sorted.size() / 2];
             if (std::abs(median - logged) > 0.1f * logged) {
-                LOG_INFO(Input,
-                         "Wii U GamePad: gyroscope {:.1f} raw per deg/s (measured against gravity, {} "
-                         "turns; the default is {:.1f})",
-                         median, estimates.size(), GyroDefaultRawPerDegree);
+                LOG_INFO(
+                    Input,
+                    "Wii U GamePad: gyroscope {:.1f} raw per deg/s (measured against gravity, {} "
+                    "turns; the default is {:.1f})",
+                    median, estimates.size(), GyroDefaultRawPerDegree);
                 logged = median;
             }
             raw_per_degree = median;
@@ -147,7 +149,8 @@ private:
     std::deque<float> estimates;
 };
 
-/// A debugging aid: WIIU_GAMEPAD_PICTURE=file.ppm keeps the picture last sent to the GamePad there (once a second)
+/// A debugging aid: WIIU_GAMEPAD_PICTURE=file.ppm keeps the picture last sent to the GamePad there
+/// (once a second)
 void SavePicture(const std::vector<u32>& picture) {
     static const char* path = std::getenv("WIIU_GAMEPAD_PICTURE");
     static auto last = std::chrono::steady_clock::time_point{};
@@ -208,8 +211,9 @@ struct Client::Impl {
 
 void Client::Impl::Run() {
     while (!quit) {
-        // the Azahar app on a GamePad on this network, announcing itself ("AZHR") once a second: looked for two
-        // seconds at a time (pairing takes up to about 1.4 s: its announcement, then its screen's refresh measured)
+        // the Azahar app on a GamePad on this network, announcing itself ("AZHR") once a second:
+        // looked for two seconds at a time (pairing takes up to about 1.4 s: its announcement, then
+        // its screen's refresh measured)
         wupstream* pad = wupstream_open_app(nullptr, 2000, AppTag);
         if (!pad) {
             continue;
@@ -263,8 +267,7 @@ void Client::Impl::Session(wupstream* pad) {
         }
 
         const auto now = std::chrono::steady_clock::now();
-        const float dt =
-            std::min(std::chrono::duration<float>(now - last_input).count(), 0.1f);
+        const float dt = std::min(std::chrono::duration<float>(now - last_input).count(), 0.1f);
         last_input = now;
         {
             std::scoped_lock lock{state_mutex};
@@ -276,14 +279,14 @@ void Client::Impl::Session(wupstream* pad) {
             state.touch_x = static_cast<u32>(in.tx);
             state.touch_y = static_cast<u32>(in.ty);
             state.accel = To3DSAccel(PadAccel(in));
-            state.gyro =
-                To3DSGyro(PadGyro(in) - calibration.Bias(), calibration.RawPerDegree());
+            state.gyro = To3DSGyro(PadGyro(in) - calibration.Bias(), calibration.RawPerDegree());
         }
 
         // the microphone, while the 3DS listens (the GamePad starts sending it at the first call)
         if (mic_listening) {
             listening = true;
-            const int n = wupstream_mic(pad, mic_buffer.data(), static_cast<int>(mic_buffer.size()));
+            const int n =
+                wupstream_mic(pad, mic_buffer.data(), static_cast<int>(mic_buffer.size()));
             if (n > 0) {
                 std::scoped_lock lock{mic_mutex};
                 mic.insert(mic.end(), mic_buffer.begin(), mic_buffer.begin() + n);
@@ -334,7 +337,8 @@ void Client::Impl::Session(wupstream* pad) {
         }
         showing_idle = false;
 
-        // the next picture; while there is none (paused, a menu open) the GamePad keeps the last one
+        // the next picture; while there is none (paused, a menu open) the GamePad keeps the last
+        // one
         {
             std::unique_lock lock{frame_mutex};
             frame_ready.wait_for(lock, std::chrono::milliseconds(8),

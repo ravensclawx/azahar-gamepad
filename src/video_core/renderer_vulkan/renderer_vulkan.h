@@ -158,8 +158,9 @@ private:
     bool screenRendered;
     u64 previous_game_frame_tick{};
 
-    /// The frame output (RendererBase::SetFrameOutput): drawn into its own image, copied to one of two buffers the
-    /// CPU can read, and handed over once the GPU is done with it (a frame or so later)
+    /// The frame output (RendererBase::SetFrameOutput): drawn into its own image, copied to one of
+    /// two buffers the CPU can read, and handed over once the GPU is done with it (a frame or so
+    /// later)
     struct FrameOutputBuffer {
         vk::Buffer buffer{};
         VmaAllocation allocation{};

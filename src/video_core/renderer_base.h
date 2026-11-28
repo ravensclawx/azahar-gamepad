@@ -110,7 +110,8 @@ public:
                            const Layout::FramebufferLayout& layout);
 
     /**
-     * The frame output callback: the screens of a frame, drawn into the frame output's layout (as a window shows them)
+     * The frame output callback: the screens of a frame, drawn into the frame output's layout (as a
+     * window shows them)
      * @param bgra pixels, 4 bytes each (B, G, R, x), the top row first
      * @param stride bytes from one row to the next
      */
@@ -118,10 +119,11 @@ public:
         std::function<void(const u8* bgra, u32 width, u32 height, std::size_t stride)>;
 
     /**
-     * Draws the screens of every frame off screen as well, into the given layout, and hands each picture to the
-     * callback (e.g. a Wii U GamePad's screen). Where the GPU allows it the picture is read back without waiting, a
-     * frame later. Any thread; an empty callback ends it.
-     * @param linear_filtering the screens scaled smoothly (else each pixel the nearest of the screen's)
+     * Draws the screens of every frame off screen as well, into the given layout, and hands each
+     * picture to the callback (e.g. a Wii U GamePad's screen). Where the GPU allows it the picture
+     * is read back without waiting, a frame later. Any thread; an empty callback ends it.
+     * @param linear_filtering the screens scaled smoothly (else each pixel the nearest of the
+     * screen's)
      */
     void SetFrameOutput(const Layout::FramebufferLayout& layout, bool linear_filtering,
                         FrameOutputCallback callback);
@@ -130,7 +132,8 @@ protected:
     /// The frame output's layout, if one is set (the renderer's thread, once a frame)
     [[nodiscard]] bool GetFrameOutputLayout(Layout::FramebufferLayout& layout);
 
-    /// Whether the screens are drawn with linear filtering: the frame output's own choice while it is drawn
+    /// Whether the screens are drawn with linear filtering: the frame output's own choice while it
+    /// is drawn
     [[nodiscard]] bool UseLinearFiltering() const;
     bool drawing_frame_output = false;
 

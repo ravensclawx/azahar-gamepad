@@ -84,8 +84,8 @@ void RendererSoftware::LoadFBToScreenInfo(int i, const Pica::ColorFill& color_fi
 
 namespace {
 
-/// A screen (RGBA, upright, w x h) into rect of the picture (B, G, R, x): each pixel the nearest one, or (filtered,
-/// when scaled by a fraction) between the four nearest
+/// A screen (RGBA, upright, w x h) into rect of the picture (B, G, R, x): each pixel the nearest
+/// one, or (filtered, when scaled by a fraction) between the four nearest
 void DrawScreen(std::vector<u32>& out, u32 out_width, const ScreenInfo& screen,
                 const Common::Rectangle<u32>& rect, bool filter) {
     const u32 w = screen.height, h = screen.width; // (stored rotated: see LoadFBToScreenInfo)
@@ -109,7 +109,8 @@ void DrawScreen(std::vector<u32>& out, u32 out_width, const ScreenInfo& screen,
                 const float fx = std::clamp((ox + 0.5f) * w / rw - 0.5f, 0.0f, w - 1.0f);
                 const u32 x0 = static_cast<u32>(fx), y0 = static_cast<u32>(fy);
                 const u32 x1 = std::min(x0 + 1, w - 1), y1 = std::min(y0 + 1, h - 1);
-                const u32 ax = static_cast<u32>((fx - x0) * 256), ay = static_cast<u32>((fy - y0) * 256);
+                const u32 ax = static_cast<u32>((fx - x0) * 256),
+                          ay = static_cast<u32>((fy - y0) * 256);
                 const auto top = pixel(x0, y0) * (256 - ax) + pixel(x1, y0) * ax;
                 const auto bottom = pixel(x0, y1) * (256 - ax) + pixel(x1, y1) * ax;
                 c = (top * (256 - ay) + bottom * ay) / 65536;

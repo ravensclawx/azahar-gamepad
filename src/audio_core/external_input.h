@@ -11,8 +11,9 @@
 namespace AudioCore {
 
 /**
- * A microphone outside the audio inputs (e.g. a Wii U GamePad's) that stands in for the configured one while it is
- * available and wanted: the frontend sets it, the configured input is read whenever it is not.
+ * A microphone outside the audio inputs (e.g. a Wii U GamePad's) that stands in for the configured
+ * one while it is available and wanted: the frontend sets it, the configured input is read whenever
+ * it is not.
  */
 class ExternalMicrophone {
 public:

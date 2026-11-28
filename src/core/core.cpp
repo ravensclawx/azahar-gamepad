@@ -28,9 +28,9 @@
 #endif
 #include "core/cheats/cheats.h"
 #include "core/core.h"
-#include "core/extra_output.h"
 #include "core/core_timing.h"
 #include "core/dumping/backend.h"
+#include "core/extra_output.h"
 #include "core/file_sys/ncch_container.h"
 #include "core/frontend/image_interface.h"
 #ifdef ENABLE_GDBSTUB

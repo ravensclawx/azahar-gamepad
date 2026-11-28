@@ -13,7 +13,8 @@ namespace Ui {
 class ConfigureWiiUGamePad;
 }
 
-/// Configure > Controls > GamePad: the Wii U GamePad as the 3DS's touch screen (citra_qt/wiiu_gamepad.h)
+/// Configure > Controls > GamePad: the Wii U GamePad as the 3DS's touch screen
+/// (citra_qt/wiiu_gamepad.h)
 class ConfigureWiiUGamePad : public QWidget {
     Q_OBJECT
 

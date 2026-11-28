@@ -11,10 +11,11 @@
 #include "core/frontend/input.h"
 
 /**
- * The Wii U GamePad's controls as the 3DS's, beside the ones mapped in the input profile: the GamePad works as soon as
- * it is connected, with nothing to map ("wiiu_gamepad" input engine, input_common/wiiu_gamepad). Each device of the
- * profile is wrapped: a button is held when either holds it, a stick is the one tilted further, the touch screen and
- * (Settings: Use the GamePad's motion sensors) the motion sensors are the GamePad's while it is connected.
+ * The Wii U GamePad's controls as the 3DS's, beside the ones mapped in the input profile: the
+ * GamePad works as soon as it is connected, with nothing to map ("wiiu_gamepad" input engine,
+ * input_common/wiiu_gamepad). Each device of the profile is wrapped: a button is held when either
+ * holds it, a stick is the one tilted further, the touch screen and (Settings: Use the GamePad's
+ * motion sensors) the motion sensors are the GamePad's while it is connected.
  */
 namespace Service::HID::WiiUGamePad {
 
@@ -22,8 +23,8 @@ namespace Service::HID::WiiUGamePad {
 
 namespace Detail {
 
-/// The GamePad's button for each of the 3DS's (wupstream's bits; 0: none). Home stays the GamePad's own: it leaves the
-/// Azahar app.
+/// The GamePad's button for each of the 3DS's (wupstream's bits; 0: none). Home stays the GamePad's
+/// own: it leaves the Azahar app.
 inline u32 ButtonMask(int native_button) {
     using namespace Settings::NativeButton;
     switch (native_button) {
@@ -129,8 +130,8 @@ inline std::unique_ptr<Input::ButtonDevice> WithButton(std::unique_ptr<Input::Bu
         return device;
     }
     return std::make_unique<Detail::EitherButton>(
-        std::move(device), Input::CreateDevice<Input::ButtonDevice>(
-                               "engine:wiiu_gamepad,button:" + std::to_string(mask)));
+        std::move(device), Input::CreateDevice<Input::ButtonDevice>("engine:wiiu_gamepad,button:" +
+                                                                    std::to_string(mask)));
 }
 
 /// The Circle Pad (the GamePad's left stick) or the C-Stick (its right stick)
@@ -138,11 +139,13 @@ inline std::unique_ptr<Input::AnalogDevice> WithAnalog(std::unique_ptr<Input::An
                                                        int native_analog) {
     const bool right = native_analog == Settings::NativeAnalog::CStick;
     return std::make_unique<Detail::FurtherAnalog>(
-        std::move(device), Input::CreateDevice<Input::AnalogDevice>(
-                               right ? "engine:wiiu_gamepad,stick:right" : "engine:wiiu_gamepad,stick:left"));
+        std::move(device),
+        Input::CreateDevice<Input::AnalogDevice>(right ? "engine:wiiu_gamepad,stick:right"
+                                                       : "engine:wiiu_gamepad,stick:left"));
 }
 
-inline std::unique_ptr<Input::MotionDevice> WithMotion(std::unique_ptr<Input::MotionDevice> device) {
+inline std::unique_ptr<Input::MotionDevice> WithMotion(
+    std::unique_ptr<Input::MotionDevice> device) {
     return std::make_unique<Detail::GamePadMotion>(std::move(device));
 }
 
@@ -160,7 +163,8 @@ inline std::unique_ptr<Input::AnalogDevice> WithAnalog(std::unique_ptr<Input::An
                                                        int) {
     return device;
 }
-inline std::unique_ptr<Input::MotionDevice> WithMotion(std::unique_ptr<Input::MotionDevice> device) {
+inline std::unique_ptr<Input::MotionDevice> WithMotion(
+    std::unique_ptr<Input::MotionDevice> device) {
     return device;
 }
 inline std::unique_ptr<Input::TouchDevice> WithTouch(std::unique_ptr<Input::TouchDevice> device) {

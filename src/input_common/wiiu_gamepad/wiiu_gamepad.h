@@ -11,13 +11,14 @@
 #include "common/math_util.h"
 #include "common/vector_math.h"
 
-// The Wii U GamePad as the 3DS's touch screen, over Wi-Fi: the Azahar app on a GamePad running wup-homebrew
-// (github.com/ravensclawx/wup-homebrew) shows the screens and plays the sound, and sends back its buttons, sticks,
-// touches, motion, microphone and camera. It pairs with Azahar alone ("AZHR": wupstream/wupstream.h).
+// The Wii U GamePad as the 3DS's touch screen, over Wi-Fi: the Azahar app on a GamePad running
+// wup-homebrew (github.com/ravensclawx/wup-homebrew) shows the screens and plays the sound, and
+// sends back its buttons, sticks, touches, motion, microphone and camera. It pairs with Azahar
+// alone ("AZHR": wupstream/wupstream.h).
 //
-// A thread of its own looks for the GamePad and, once found, streams to it. The emulator hands over what it makes
-// (PushFrame, PushAudio) and reads the GamePad (the "wiiu_gamepad" input engine, ReadMic, the camera sink) without
-// waiting.
+// A thread of its own looks for the GamePad and, once found, streams to it. The emulator hands over
+// what it makes (PushFrame, PushAudio) and reads the GamePad (the "wiiu_gamepad" input engine,
+// ReadMic, the camera sink) without waiting.
 //
 // Input engine "wiiu_gamepad" (Init registers it):
 //   button: "engine:wiiu_gamepad,button:<mask>" (Button below),
@@ -56,12 +57,12 @@ enum Button : u32 {
 
 /// What the GamePad holds now
 struct State {
-    u32 buttons = 0;                          ///< Button bits held
+    u32 buttons = 0;                                 ///< Button bits held
     Common::Vec2<float> left_stick{}, right_stick{}; ///< -1..1, right and up positive
     bool touched = false;
-    u32 touch_x = 0, touch_y = 0;             ///< on the GamePad's screen, in pixels
-    Common::Vec3<float> accel{};              ///< in g, in the 3DS's axes (as Input::MotionDevice)
-    Common::Vec3<float> gyro{};               ///< in deg/s, in the 3DS's axes
+    u32 touch_x = 0, touch_y = 0; ///< on the GamePad's screen, in pixels
+    Common::Vec3<float> accel{};  ///< in g, in the 3DS's axes (as Input::MotionDevice)
+    Common::Vec3<float> gyro{};   ///< in deg/s, in the 3DS's axes
 };
 
 class Client {
@@ -89,7 +90,8 @@ public:
     void SetMicListening(bool listening);
     std::size_t ReadMic(s16* samples, std::size_t max);
 
-    /// The camera: each frame as H.264 (Annex B, 640 x 480) to the sink, from the client's thread; null: off
+    /// The camera: each frame as H.264 (Annex B, 640 x 480) to the sink, from the client's thread;
+    /// null: off
     void SetCameraSink(std::function<void(const u8* h264, std::size_t size)> sink);
 
 private:

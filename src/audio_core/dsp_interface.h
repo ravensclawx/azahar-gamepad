@@ -107,9 +107,9 @@ public:
     void EnableStretching(bool enable);
 
     /**
-     * The sound played elsewhere too (e.g. a Wii U GamePad's speakers): every frame the sink plays, stereo, after the
-     * volume, at the sink's sample rate, from the sink's thread. When the tap returns true the sink itself plays
-     * silence instead. An empty tap ends it.
+     * The sound played elsewhere too (e.g. a Wii U GamePad's speakers): every frame the sink plays,
+     * stereo, after the volume, at the sink's sample rate, from the sink's thread. When the tap
+     * returns true the sink itself plays silence instead. An empty tap ends it.
      */
     using OutputTap =
         std::function<bool(const s16* frames, std::size_t num_frames, u32 sample_rate)>;
