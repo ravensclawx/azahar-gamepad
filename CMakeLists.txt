@@ -416,10 +416,21 @@ if (ENABLE_FFMPEG)
 endif()
 
 if (ENABLE_WIIU_GAMEPAD)
-    # x264 built with the GamePad decoder's patch (dist/wiiu_gamepad/x264): its pictures are encoded the way the
-    # GamePad's hardware decoder takes them
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(X264 REQUIRED IMPORTED_TARGET x264)
+    # x264 built with the GamePad decoder's patch (dist/wiiu_gamepad/x264, .ci/x264.sh): its pictures are encoded the
+    # way the GamePad's hardware decoder takes them. Through pkg-config, else (MSVC with vcpkg) found directly.
+    find_package(PkgConfig QUIET)
+    if (PKG_CONFIG_FOUND)
+        pkg_check_modules(X264 QUIET IMPORTED_TARGET x264)
+    endif()
+    add_library(wiiu_gamepad_x264 INTERFACE)
+    if (TARGET PkgConfig::X264)
+        target_link_libraries(wiiu_gamepad_x264 INTERFACE PkgConfig::X264)
+    else()
+        find_path(X264_INCLUDE_DIR x264.h HINTS ${WIIU_GAMEPAD_X264_DIR}/include REQUIRED)
+        find_library(X264_LIBRARY NAMES x264 libx264 HINTS ${WIIU_GAMEPAD_X264_DIR}/lib REQUIRED)
+        target_include_directories(wiiu_gamepad_x264 INTERFACE ${X264_INCLUDE_DIR})
+        target_link_libraries(wiiu_gamepad_x264 INTERFACE ${X264_LIBRARY})
+    endif()
 endif()
 
 if (ENABLE_QT)

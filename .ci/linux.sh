@@ -18,6 +18,10 @@ if [ "$GITHUB_REF_TYPE" == "tag" ]; then
     export EXTRA_CMAKE_FLAGS=("${EXTRA_CMAKE_FLAGS[@]}" -DENABLE_QT_UPDATE_CHECKER=ON)
 fi
 
+# x264 with the Wii U GamePad's patch (ENABLE_WIIU_GAMEPAD)
+X264_PREFIX="$PWD/build-x264" ./.ci/x264.sh
+export PKG_CONFIG_PATH="$PWD/build-x264/lib/pkgconfig:$PKG_CONFIG_PATH"
+
 mkdir build && cd build
 cmake .. -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \

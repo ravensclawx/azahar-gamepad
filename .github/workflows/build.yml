@@ -152,7 +152,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-
       - name: Install tools
-        run: brew install ccache ninja spirv-tools
+        run: brew install ccache ninja spirv-tools nasm   # (nasm: x264's x86 code, for the Wii U GamePad)
       - name: Install Conan
         uses: conan-io/setup-conan@v1
       - name: Build FFmpeg
@@ -262,8 +262,10 @@ jobs:
           .\bootstrap-vcpkg.bat -disableMetrics
       - name: Build FFmpeg (MSVC)
         if: ${{ matrix.target == 'msvc' }}
-        run: vcpkg install
+        # (x264 with the Wii U GamePad's patch, an overlay port; pthreads for the GamePad's stream)
+        run: vcpkg install --overlay-ports=dist/wiiu_gamepad
           ffmpeg[avcodec,avfilter,avformat,swresample,aom,dav1d,mp3lame,opus,snappy,soxr,theora,vorbis,vpx,vulkan,x264,x265]:x64-windows-release
+          x264:x64-windows-release pthreads:x64-windows-release
       - name: Install vulkan-sdk (MSVC)
         if: ${{ matrix.target == 'msvc' }}
         run: |
@@ -324,6 +326,8 @@ jobs:
           sbom-path: artifacts/windows-${{ matrix.target }}.spdx.json
 
   android:
+    # (Azahar's own: wup-azahar adds the Wii U GamePad to the desktop builds)
+    if: ${{ github.repository == 'azahar-emu/azahar' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -406,6 +410,8 @@ jobs:
           sbom-path: src/android/app/artifacts/android-${{ matrix.target }}.spdx.json
 
   docker:
+    # (Azahar's own: wup-azahar adds the Wii U GamePad to the desktop builds)
+    if: ${{ github.repository == 'azahar-emu/azahar' }}
     strategy:
       fail-fast: false
       matrix:
@@ -452,3 +458,33 @@ jobs:
           subject-path: |
             artifacts/*.dockerimage
           sbom-path: artifacts/docker-room.spdx.json
+
+  # wup-azahar: a version tag publishes the desktop builds as a release, named for people (release-notes.md)
+  release:
+    if: ${{ github.ref_type == 'tag' && github.repository != 'azahar-emu/azahar' }}
+    needs: [linux-x86_64, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download the builds
+        uses: actions/download-artifact@v8
+        with:
+          path: builds
+      - name: Name them for people
+        run: |
+          set -e
+          find builds -type f | sort
+          V="${GITHUB_REF_NAME}"
+          mkdir -p dist
+          f=$(find builds -name '*.AppImage' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Linux-x86_64.AppImage"
+          f=$(find builds -path '*macos*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-macOS.zip"
+          f=$(find builds -path '*windows-msvc*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64.zip"
+          f=$(find builds -path '*windows-msvc*' -name '*.exe' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64-installer.exe"
+          ls -la dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --title "wup-azahar ${GITHUB_REF_NAME}"
+          --notes-file .github/release-notes.md
