@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 #include "video_core/renderer_base.h"
 #include "video_core/renderer_opengl/frame_dumper_opengl.h"
 #include "video_core/renderer_opengl/gl_driver.h"
@@ -60,6 +61,8 @@ private:
     void PrepareRendertarget();
     void LimitFramesAheadOfGpu() override;
     void RenderScreenshot();
+    void RenderFrameOutput();
+    void ReleaseFrameOutput();
     void RenderToMailbox(const Layout::FramebufferLayout& layout,
                          std::unique_ptr<Frontend::TextureMailbox>& mailbox, bool flipped);
     void ConfigureFramebufferTexture(TextureInfo& texture,
@@ -114,6 +117,17 @@ private:
 
     FrameDumperOpenGL frame_dumper;
     GLsync previous_game_frame_fence{};
+
+    /// The frame output (RendererBase::SetFrameOutput): drawn into its own framebuffer, read into one of two pixel
+    /// buffers without waiting, and handed over once the GPU is done with it (a frame or so later)
+    OGLFramebuffer frame_output_framebuffer;
+    OGLRenderbuffer frame_output_renderbuffer;
+    std::array<OGLBuffer, 2> frame_output_buffers;
+    std::array<GLsync, 2> frame_output_fences{};
+    std::vector<u8> frame_output_pixels;
+    u32 frame_output_width{};
+    u32 frame_output_height{};
+    u32 frame_output_index{};
 };
 
 } // namespace OpenGL

@@ -290,6 +290,9 @@ void QtConfig::ReadValues() {
     ReadRendererValues();
     ReadLayoutValues();
     ReadAudioValues();
+#ifdef ENABLE_WIIU_GAMEPAD
+    ReadWiiUGamePadValues();
+#endif
     ReadSystemValues();
     ReadUtilityValues();
 }
@@ -313,6 +316,23 @@ void QtConfig::ReadAudioValues() {
 
     qt_config->endGroup();
 }
+
+#ifdef ENABLE_WIIU_GAMEPAD
+void QtConfig::ReadWiiUGamePadValues() {
+    qt_config->beginGroup(QStringLiteral("WiiUGamePad"));
+
+    if (global) {
+        ReadBasicSetting(Settings::values.wiiu_gamepad_screen_layout);
+        ReadBasicSetting(Settings::values.wiiu_gamepad_integer_scaling);
+        ReadBasicSetting(Settings::values.wiiu_gamepad_linear_filtering);
+        ReadBasicSetting(Settings::values.wiiu_gamepad_sound_output);
+        ReadBasicSetting(Settings::values.wiiu_gamepad_microphone);
+        ReadBasicSetting(Settings::values.wiiu_gamepad_motion);
+    }
+
+    qt_config->endGroup();
+}
+#endif
 
 void QtConfig::ReadCameraValues() {
     using namespace Service::CAM;
@@ -957,6 +977,9 @@ void QtConfig::SaveValues() {
     SaveRendererValues();
     SaveLayoutValues();
     SaveAudioValues();
+#ifdef ENABLE_WIIU_GAMEPAD
+    SaveWiiUGamePadValues();
+#endif
     SaveSystemValues();
     SaveUtilityValues();
     qt_config->sync();
@@ -981,6 +1004,23 @@ void QtConfig::SaveAudioValues() {
 
     qt_config->endGroup();
 }
+
+#ifdef ENABLE_WIIU_GAMEPAD
+void QtConfig::SaveWiiUGamePadValues() {
+    qt_config->beginGroup(QStringLiteral("WiiUGamePad"));
+
+    if (global) {
+        WriteBasicSetting(Settings::values.wiiu_gamepad_screen_layout);
+        WriteBasicSetting(Settings::values.wiiu_gamepad_integer_scaling);
+        WriteBasicSetting(Settings::values.wiiu_gamepad_linear_filtering);
+        WriteBasicSetting(Settings::values.wiiu_gamepad_sound_output);
+        WriteBasicSetting(Settings::values.wiiu_gamepad_microphone);
+        WriteBasicSetting(Settings::values.wiiu_gamepad_motion);
+    }
+
+    qt_config->endGroup();
+}
+#endif
 
 void QtConfig::SaveCameraValues() {
     using namespace Service::CAM;

@@ -74,6 +74,19 @@ enum class SecondaryDisplayLayout : u32 {
     Hybrid,
     LargeScreen
 };
+/** Where the Wii U GamePad shows the 3DS's screens */
+enum class GamePadScreenLayout : u32 {
+    BottomScreen, ///< the bottom screen alone, as large as fits
+    SideBySide,   ///< both screens, the top one on the left
+};
+
+/** Where the sound plays while a Wii U GamePad is connected */
+enum class GamePadSoundOutput : u32 {
+    GamePad,
+    Computer,
+    Both,
+};
+
 /** Defines where the small screen will appear relative to the large screen
  * when in Large Screen mode
  */
@@ -690,6 +703,18 @@ struct Values {
     Setting<AudioCore::InputType> input_type{AudioCore::InputType::Auto, Keys::input_type};
     Setting<std::string> input_device{"Auto", Keys::input_device};
     SwitchableSetting<bool> simulate_headphones_plugged{false, Keys::simulate_headphones_plugged};
+
+#ifdef ENABLE_WIIU_GAMEPAD
+    // Wii U GamePad
+    Setting<GamePadScreenLayout> wiiu_gamepad_screen_layout{GamePadScreenLayout::BottomScreen,
+                                                            Keys::wiiu_gamepad_screen_layout};
+    Setting<bool> wiiu_gamepad_integer_scaling{false, Keys::wiiu_gamepad_integer_scaling};
+    Setting<bool> wiiu_gamepad_linear_filtering{false, Keys::wiiu_gamepad_linear_filtering};
+    Setting<GamePadSoundOutput> wiiu_gamepad_sound_output{GamePadSoundOutput::GamePad,
+                                                          Keys::wiiu_gamepad_sound_output};
+    Setting<bool> wiiu_gamepad_microphone{true, Keys::wiiu_gamepad_microphone};
+    Setting<bool> wiiu_gamepad_motion{true, Keys::wiiu_gamepad_motion};
+#endif
 
     // Camera
     std::array<std::string, Service::CAM::NumCameras> camera_name;

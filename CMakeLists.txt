@@ -146,6 +146,8 @@ CMAKE_DEPENDENT_OPTION(ENABLE_LIBUSB "Enable libusb for GameCube Adapter support
 
 CMAKE_DEPENDENT_OPTION(ENABLE_FFMPEG "Enable features which require FFmpeg to function" ON "ENABLE_QT" OFF)
 
+CMAKE_DEPENDENT_OPTION(ENABLE_WIIU_GAMEPAD "Enable the Wii U GamePad as the touch screen (wup-homebrew), which requires x264 with the GamePad's patch" ON "ENABLE_QT" OFF)
+
 CMAKE_DEPENDENT_OPTION(ENABLE_SOFTWARE_RENDERER "Enables the software renderer" ON "NOT ANDROID" OFF)
 CMAKE_DEPENDENT_OPTION(ENABLE_OPENGL "Enables the OpenGL renderer" ${DEFAULT_ENABLE_OPENGL} "NOT APPLE" OFF)
 # NetBSD doesn't support Vulkan yet, remove this check when it does.
@@ -411,6 +413,13 @@ if (ENABLE_FFMPEG)
     # Currently, specifically FFmpeg 7.x is required. No older, no newer.
     find_package(FFmpeg 59 REQUIRED COMPONENTS AVUTIL) # 58 is FFmpeg 6.x, 60 is FFmpeg 8.x
     find_package(FFmpeg REQUIRED COMPONENTS AVCODEC AVFORMAT AVFILTER SWRESAMPLE)
+endif()
+
+if (ENABLE_WIIU_GAMEPAD)
+    # x264 built with the GamePad decoder's patch (dist/wiiu_gamepad/x264): its pictures are encoded the way the
+    # GamePad's hardware decoder takes them
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(X264 REQUIRED IMPORTED_TARGET x264)
 endif()
 
 if (ENABLE_QT)

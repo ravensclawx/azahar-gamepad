@@ -141,6 +141,11 @@ void DspInterface::DrainFifoBacklog(std::size_t num_frames) {
     backlog_window_frames = 0;
 }
 
+void DspInterface::SetOutputTap(OutputTap tap) {
+    std::scoped_lock lock{output_tap_mutex};
+    output_tap = std::move(tap);
+}
+
 void DspInterface::OutputCallback(s16* buffer, std::size_t num_frames) {
     // Determine if we should stretch based on the current emulation speed.
     // TODO: Only activate audio stretching when emulation speed goes below 95% threshold
@@ -188,6 +193,12 @@ void DspInterface::OutputCallback(s16* buffer, std::size_t num_frames) {
             buffer[i * 2 + 0] = static_cast<s16>(buffer[i * 2 + 0] * volume_scale_factor);
             buffer[i * 2 + 1] = static_cast<s16>(buffer[i * 2 + 1] * volume_scale_factor);
         }
+    }
+
+    std::scoped_lock lock{output_tap_mutex};
+    if (output_tap &&
+        output_tap(buffer, num_frames, sink ? sink->GetNativeSampleRate() : native_sample_rate)) {
+        std::fill_n(buffer, num_frames * 2, s16{0});
     }
 }
 

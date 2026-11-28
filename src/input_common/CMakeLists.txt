@@ -30,6 +30,25 @@ if(ENABLE_SDL2)
     target_compile_definitions(input_common PRIVATE HAVE_SDL2)
 endif()
 
+if(ENABLE_WIIU_GAMEPAD)
+    target_sources(input_common PRIVATE
+        wiiu_gamepad/wiiu_gamepad.cpp
+        wiiu_gamepad/wiiu_gamepad.h
+        wiiu_gamepad/wupstream/wupstream.c
+        wiiu_gamepad/wupstream/wupstream.h
+    )
+    # (wupstream.c is C: the precompiled C++ header is not for it)
+    set_source_files_properties(wiiu_gamepad/wupstream/wupstream.c PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    target_link_libraries(input_common PRIVATE PkgConfig::X264 Threads::Threads)
+    if(WIN32)
+        target_link_libraries(input_common PRIVATE ws2_32 winmm)
+        if(NOT MINGW)
+            find_package(PThreads4W REQUIRED)
+            target_link_libraries(input_common PRIVATE PThreads4W::PThreads4W)
+        endif()
+    endif()
+endif()
+
 if(ENABLE_LIBUSB)
     target_sources(input_common PRIVATE
         gcadapter/gc_adapter.cpp

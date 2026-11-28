@@ -151,6 +151,11 @@
             <string>System Camera (qt)</string>
            </property>
           </item>
+          <item>
+           <property name="text">
+            <string>Wii U GamePad (wiiu_gamepad)</string>
+           </property>
+          </item>
          </widget>
         </item>
        </layout>

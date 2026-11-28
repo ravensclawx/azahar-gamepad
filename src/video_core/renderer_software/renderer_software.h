@@ -39,12 +39,14 @@ public:
 private:
     void PrepareRenderTarget();
     void LoadFBToScreenInfo(int i, const Pica::ColorFill& color_fill);
+    void RenderFrameOutput();
 
 private:
     Memory::MemorySystem& memory;
     Pica::PicaCore& pica;
     RasterizerSoftware rasterizer;
     std::array<ScreenInfo, 3> screen_infos{};
+    std::vector<u32> frame_output;
 };
 
 } // namespace SwRenderer

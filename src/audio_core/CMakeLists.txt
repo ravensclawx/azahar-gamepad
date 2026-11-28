@@ -6,6 +6,8 @@ add_library(audio_core STATIC EXCLUDE_FROM_ALL
     csnd.h
     dsp_interface.cpp
     dsp_interface.h
+    external_input.cpp
+    external_input.h
     hle/aac_decoder.cpp
     hle/aac_decoder.h
     hle/common.h

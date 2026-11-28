@@ -28,6 +28,7 @@
 #endif
 #include "core/cheats/cheats.h"
 #include "core/core.h"
+#include "core/extra_output.h"
 #include "core/core_timing.h"
 #include "core/dumping/backend.h"
 #include "core/file_sys/ncch_container.h"
@@ -686,6 +687,7 @@ System::ResultStatus System::Init(Frontend::EmuWindow& emu_window,
     gpu->SetInterruptHandler([gsp](Service::GSP::InterruptId interrupt_id, u64 wait_delay_ns) {
         gsp->SignalInterrupt(interrupt_id, wait_delay_ns);
     });
+    ApplyExtraOutput();
 
     auto plg_ldr = Service::PLGLDR::GetService(*this);
     if (plg_ldr) {
@@ -763,6 +765,32 @@ Cheats::CheatEngine& System::CheatEngine() {
 
 const Cheats::CheatEngine& System::CheatEngine() const {
     return cheat_engine;
+}
+
+void System::SetExtraOutput(std::shared_ptr<const ExtraOutput> output) {
+    {
+        std::scoped_lock lock{extra_output_mutex};
+        extra_output = std::move(output);
+    }
+    if (is_powered_on) {
+        ApplyExtraOutput();
+    }
+}
+
+void System::ApplyExtraOutput() {
+    std::shared_ptr<const ExtraOutput> output;
+    {
+        std::scoped_lock lock{extra_output_mutex};
+        output = extra_output;
+    }
+    if (gpu) {
+        gpu->Renderer().SetFrameOutput(output ? output->layout : Layout::FramebufferLayout{},
+                                       output && output->linear_filtering,
+                                       output ? output->frame : nullptr);
+    }
+    if (dsp_core) {
+        dsp_core->SetOutputTap(output ? output->sound : nullptr);
+    }
 }
 
 void System::RegisterVideoDumper(std::shared_ptr<VideoDumper::Backend> dumper) {

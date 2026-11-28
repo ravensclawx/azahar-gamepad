@@ -18,6 +18,9 @@
 #include "input_common/sdl/sdl_impl.h"
 #include "input_common/touch_from_button.h"
 #include "input_common/udp/udp.h"
+#ifdef ENABLE_WIIU_GAMEPAD
+#include "input_common/wiiu_gamepad/wiiu_gamepad.h"
+#endif
 
 namespace InputCommon {
 
@@ -51,6 +54,10 @@ void Init() {
     sdl = SDL::Init();
 
     udp = CemuhookUDP::Init();
+
+#ifdef ENABLE_WIIU_GAMEPAD
+    WiiUGamePad::Init();
+#endif
 }
 
 void Shutdown() {
@@ -69,6 +76,9 @@ void Shutdown() {
     Input::UnregisterFactory<Input::TouchDevice>("touch_from_button");
     sdl.reset();
     udp.reset();
+#ifdef ENABLE_WIIU_GAMEPAD
+    WiiUGamePad::Shutdown();
+#endif
 }
 
 std::string ButtonToText(const Common::ParamPackage& param) {

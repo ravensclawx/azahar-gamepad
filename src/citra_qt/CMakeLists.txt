@@ -196,6 +196,25 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
 
 target_include_directories(citra_qt PUBLIC ${CMAKE_BINARY_DIR}/src)
 
+if(ENABLE_WIIU_GAMEPAD)
+    target_sources(citra_qt PRIVATE
+        configuration/configure_wiiu_gamepad.cpp
+        configuration/configure_wiiu_gamepad.h
+        configuration/configure_wiiu_gamepad.ui
+        wiiu_gamepad.cpp
+        wiiu_gamepad.h
+    )
+    if(ENABLE_FFMPEG)
+        # (the GamePad's camera: H.264, decoded with FFmpeg)
+        target_sources(citra_qt PRIVATE
+            camera/wiiu_gamepad_camera.cpp
+            camera/wiiu_gamepad_camera.h
+        )
+        target_include_directories(citra_qt PRIVATE ${FFMPEG_INCLUDE_DIRS})
+        target_link_libraries(citra_qt PRIVATE ${FFMPEG_LIBRARIES})
+    endif()
+endif()
+
 if(ENABLE_FFMPEG)
     target_sources(citra_qt PRIVATE
         dumping/dumping_dialog.cpp

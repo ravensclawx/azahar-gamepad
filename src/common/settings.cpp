@@ -146,6 +146,14 @@ void LogSettings() {
 #ifdef ENABLE_QT
     log_setting("Audio_BypassAudioEffects", values.bypass_audio_effects.GetValue());
 #endif
+#ifdef ENABLE_WIIU_GAMEPAD
+    log_setting("WiiUGamePad_ScreenLayout", values.wiiu_gamepad_screen_layout.GetValue());
+    log_setting("WiiUGamePad_IntegerScaling", values.wiiu_gamepad_integer_scaling.GetValue());
+    log_setting("WiiUGamePad_LinearFiltering", values.wiiu_gamepad_linear_filtering.GetValue());
+    log_setting("WiiUGamePad_SoundOutput", values.wiiu_gamepad_sound_output.GetValue());
+    log_setting("WiiUGamePad_Microphone", values.wiiu_gamepad_microphone.GetValue());
+    log_setting("WiiUGamePad_Motion", values.wiiu_gamepad_motion.GetValue());
+#endif
     log_setting("Audio_InputType", values.input_type.GetValue());
     log_setting("Audio_InputDevice", values.input_device.GetValue());
     log_setting("Audio_EnableAudioStretching", values.enable_audio_stretching.GetValue());

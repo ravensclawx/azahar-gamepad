@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <cstring>
 #include "common/logging/log.h"
 #include "common/microprofile.h"
 #include "common/settings.h"
@@ -90,6 +91,7 @@ RendererOpenGL::~RendererOpenGL() {
     if (previous_game_frame_fence) {
         glDeleteSync(previous_game_frame_fence);
     }
+    ReleaseFrameOutput();
 }
 
 void RendererOpenGL::SwapBuffers() {
@@ -102,6 +104,7 @@ void RendererOpenGL::SwapBuffers() {
 
     PrepareRendertarget();
     RenderScreenshot();
+    RenderFrameOutput();
 #ifdef HAVE_LIBRETRO
     DrawScreens(render_window.GetFramebufferLayout(), false);
     render_window.SwapBuffers();
@@ -198,6 +201,120 @@ void RendererOpenGL::RenderScreenshot() {
 
         settings.screenshot_complete_callback(true);
     }
+}
+
+void RendererOpenGL::ReleaseFrameOutput() {
+    for (auto& fence : frame_output_fences) {
+        if (fence) {
+            glDeleteSync(fence);
+            fence = nullptr;
+        }
+    }
+    for (auto& buffer : frame_output_buffers) {
+        buffer.Release();
+    }
+    frame_output_framebuffer.Release();
+    frame_output_renderbuffer.Release();
+    frame_output_width = frame_output_height = 0;
+}
+
+void RendererOpenGL::RenderFrameOutput() {
+    Layout::FramebufferLayout layout;
+    const bool enabled = GetFrameOutputLayout(layout);
+    if (!enabled || layout.width != frame_output_width || layout.height != frame_output_height) {
+        ReleaseFrameOutput();
+        if (!enabled) {
+            return;
+        }
+    }
+
+    const u32 width = layout.width;
+    const u32 height = layout.height;
+    const GLsizeiptr size = static_cast<GLsizeiptr>(width) * height * 4;
+    // (OpenGL ES reads RGBA only)
+    const bool gles = driver.IsOpenGLES();
+
+    if (!frame_output_framebuffer.handle) {
+        frame_output_renderbuffer.Create();
+        glBindRenderbuffer(GL_RENDERBUFFER, frame_output_renderbuffer.handle);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, width, height);
+        frame_output_framebuffer.Create();
+        const GLuint old_draw_fb = state.draw.draw_framebuffer;
+        state.draw.draw_framebuffer = frame_output_framebuffer.handle;
+        state.Apply();
+        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER,
+                                  frame_output_renderbuffer.handle);
+        state.draw.draw_framebuffer = old_draw_fb;
+        state.Apply();
+        for (auto& buffer : frame_output_buffers) {
+            buffer.Create();
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer.handle);
+            glBufferData(GL_PIXEL_PACK_BUFFER, size, nullptr, GL_STREAM_READ);
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        frame_output_width = width;
+        frame_output_height = height;
+    }
+
+    // The pictures the GPU has finished, oldest first
+    for (u32 i = 1; i <= frame_output_fences.size(); i++) {
+        const u32 slot = (frame_output_index + i) % frame_output_fences.size();
+        GLsync& fence = frame_output_fences[slot];
+        if (!fence) {
+            continue;
+        }
+        const GLenum status = glClientWaitSync(fence, 0, 0);
+        if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED) {
+            continue;
+        }
+        glDeleteSync(fence);
+        fence = nullptr;
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, frame_output_buffers[slot].handle);
+        const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, size, GL_MAP_READ_BIT);
+        if (mapped) {
+            frame_output_pixels.resize(size);
+            std::memcpy(frame_output_pixels.data(), mapped, size);
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+            if (gles) {
+                for (u32 p = 0; p < width * height; p++) {
+                    std::swap(frame_output_pixels[p * 4 + 0], frame_output_pixels[p * 4 + 2]);
+                }
+            }
+            DeliverFrameOutput(frame_output_pixels.data(), width, height, width * 4);
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    }
+
+    // The next buffer: still in use by the GPU, this frame is left out (never waited for)
+    if (frame_output_fences[frame_output_index]) {
+        return;
+    }
+
+    const GLuint old_read_fb = state.draw.read_framebuffer;
+    const GLuint old_draw_fb = state.draw.draw_framebuffer;
+    state.draw.read_framebuffer = state.draw.draw_framebuffer = frame_output_framebuffer.handle;
+    state.Apply();
+
+    glViewport(0, 0, width, height);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glClearColor(Settings::values.bg_red.GetValue(), Settings::values.bg_green.GetValue(),
+                 Settings::values.bg_blue.GetValue(), 1.0f);
+    // (flipped: drawn upside down, so it reads back with the top row first)
+    drawing_frame_output = true;
+    DrawScreens(layout, true);
+    drawing_frame_output = false;
+
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, frame_output_buffers[frame_output_index].handle);
+    glReadPixels(0, 0, width, height, gles ? GL_RGBA : GL_BGRA,
+                 gles ? GL_UNSIGNED_BYTE : GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    frame_output_fences[frame_output_index] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    frame_output_index = (frame_output_index + 1) % frame_output_fences.size();
+
+    state.draw.read_framebuffer = old_read_fb;
+    state.draw.draw_framebuffer = old_draw_fb;
+    state.Apply();
 }
 
 void RendererOpenGL::PrepareRendertarget() {
@@ -584,7 +701,7 @@ void RendererOpenGL::DrawSingleScreen(const ScreenInfo& screen_info, float x, fl
     }
 
     const u32 scale_factor = GetResolutionScaleFactor();
-    const GLuint sampler = samplers[Settings::values.filter_mode.GetValue()].handle;
+    const GLuint sampler = samplers[UseLinearFiltering()].handle;
     glUniform4f(uniform_i_resolution, static_cast<float>(screen_info.texture.width * scale_factor),
                 static_cast<float>(screen_info.texture.height * scale_factor),
                 1.0f / static_cast<float>(screen_info.texture.width * scale_factor),
@@ -654,7 +771,7 @@ void RendererOpenGL::DrawSingleScreenStereo(const ScreenInfo& screen_info_l,
     }
 
     const u32 scale_factor = GetResolutionScaleFactor();
-    const GLuint sampler = samplers[Settings::values.filter_mode.GetValue()].handle;
+    const GLuint sampler = samplers[UseLinearFiltering()].handle;
     glUniform4f(uniform_i_resolution,
                 static_cast<float>(screen_info_l.texture.width * scale_factor),
                 static_cast<float>(screen_info_l.texture.height * scale_factor),

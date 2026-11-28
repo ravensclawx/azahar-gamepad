@@ -7,6 +7,7 @@
 #include "common/settings.h"
 #include "core/core_timing.h"
 #include "core/hle/service/hid/hid.h"
+#include "core/hle/service/hid/wiiu_gamepad.h"
 #include "core/hle/service/ir/extra_hid.h"
 #include "core/movie.h"
 
@@ -285,12 +286,19 @@ void ExtraHID::RequestInputDevicesReload() {
 }
 
 void ExtraHID::LoadInputDevices() {
-    zl = Input::CreateDevice<Input::ButtonDevice>(
-        Settings::values.current_input_profile.buttons[Settings::NativeButton::ZL]);
-    zr = Input::CreateDevice<Input::ButtonDevice>(
-        Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]);
-    c_stick = Input::CreateDevice<Input::AnalogDevice>(
-        Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]);
+    // (each with the Wii U GamePad's beside it: hid/wiiu_gamepad.h)
+    zl = HID::WiiUGamePad::WithButton(
+        Input::CreateDevice<Input::ButtonDevice>(
+            Settings::values.current_input_profile.buttons[Settings::NativeButton::ZL]),
+        Settings::NativeButton::ZL);
+    zr = HID::WiiUGamePad::WithButton(
+        Input::CreateDevice<Input::ButtonDevice>(
+            Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]),
+        Settings::NativeButton::ZR);
+    c_stick = HID::WiiUGamePad::WithAnalog(
+        Input::CreateDevice<Input::AnalogDevice>(
+            Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]),
+        Settings::NativeAnalog::CStick);
 }
 
 } // namespace Service::IR

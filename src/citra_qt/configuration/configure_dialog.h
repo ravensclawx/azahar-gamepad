@@ -33,6 +33,7 @@ class ConfigureDebug;
 class ConfigureStorage;
 class ConfigureWeb;
 class ConfigureUi;
+class ConfigureWiiUGamePad;
 
 class ConfigureDialog : public QDialog {
     Q_OBJECT
@@ -76,4 +77,7 @@ private:
     std::unique_ptr<ConfigureStorage> storage_tab;
     std::unique_ptr<ConfigureWeb> web_tab;
     std::unique_ptr<ConfigureUi> ui_tab;
+#ifdef ENABLE_WIIU_GAMEPAD
+    std::unique_ptr<ConfigureWiiUGamePad> gamepad_tab;
+#endif
 };

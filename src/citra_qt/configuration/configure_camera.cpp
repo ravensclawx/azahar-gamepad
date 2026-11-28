@@ -20,15 +20,20 @@
 #include "common/apple_authorization.h"
 #endif
 
-const std::array<std::string, 3> ConfigureCamera::Implementations = {
-    "blank", /* Blank */
-    "image", /* Image */
-    "qt"     /* System Camera */
+const std::array<std::string, 4> ConfigureCamera::Implementations = {
+    "blank",       /* Blank */
+    "image",       /* Image */
+    "qt",          /* System Camera */
+    "wiiu_gamepad" /* Wii U GamePad */
 };
 
 ConfigureCamera::ConfigureCamera(QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureCamera>()) {
     ui->setupUi(this);
+#if !defined(ENABLE_WIIU_GAMEPAD) || !defined(ENABLE_FFMPEG)
+    // (the Wii U GamePad's camera is decoded with FFmpeg)
+    ui->image_source->removeItem(3);
+#endif
     // Load settings
     camera_name = Settings::values.camera_name;
     camera_config = Settings::values.camera_config;
@@ -126,6 +131,7 @@ void ConfigureCamera::UpdateImageSourceUI() {
     switch (image_source) {
     case 0: /* blank */
     case 2: /* system camera */
+    case 3: /* Wii U GamePad */
         ui->prompt_before_load->setHidden(true);
         ui->prompt_before_load->setChecked(false);
         ui->camera_file_label->setHidden(true);

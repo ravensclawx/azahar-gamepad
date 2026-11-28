@@ -18,6 +18,7 @@
 #include "core/hle/kernel/shared_memory.h"
 #include "core/hle/kernel/shared_page.h"
 #include "core/hle/service/hid/hid.h"
+#include "core/hle/service/hid/wiiu_gamepad.h"
 #include "core/hle/service/hid/hid_spvr.h"
 #include "core/hle/service/hid/hid_user.h"
 #include "core/hle/service/ir/ir_rst.h"
@@ -116,17 +117,22 @@ DirectionState GetStickDirectionState(s16 circle_pad_x, s16 circle_pad_y) {
 
 void Module::LoadInputDevices() {
     LOG_DEBUG(Frontend, "Loading input devices");
-    std::transform(Settings::values.current_input_profile.buttons.begin() +
-                       Settings::NativeButton::BUTTON_HID_BEGIN,
-                   Settings::values.current_input_profile.buttons.begin() +
-                       Settings::NativeButton::BUTTON_HID_END,
-                   buttons.begin(), Input::CreateDevice<Input::ButtonDevice>);
-    circle_pad = Input::CreateDevice<Input::AnalogDevice>(
-        Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CirclePad]);
-    motion_device = Input::CreateDevice<Input::MotionDevice>(
-        Settings::values.current_input_profile.motion_device);
-    touch_device = Input::CreateDevice<Input::TouchDevice>(
-        Settings::values.current_input_profile.touch_device);
+    // (each with the Wii U GamePad's beside it: wiiu_gamepad.h)
+    for (int i = Settings::NativeButton::BUTTON_HID_BEGIN; i < Settings::NativeButton::BUTTON_HID_END;
+         i++) {
+        buttons[i - Settings::NativeButton::BUTTON_HID_BEGIN] = WiiUGamePad::WithButton(
+            Input::CreateDevice<Input::ButtonDevice>(
+                Settings::values.current_input_profile.buttons[i]),
+            i);
+    }
+    circle_pad = WiiUGamePad::WithAnalog(
+        Input::CreateDevice<Input::AnalogDevice>(
+            Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CirclePad]),
+        Settings::NativeAnalog::CirclePad);
+    motion_device = WiiUGamePad::WithMotion(Input::CreateDevice<Input::MotionDevice>(
+        Settings::values.current_input_profile.motion_device));
+    touch_device = WiiUGamePad::WithTouch(Input::CreateDevice<Input::TouchDevice>(
+        Settings::values.current_input_profile.touch_device));
     if (Settings::values.current_input_profile.use_touchpad &&
         Settings::values.current_input_profile.controller_touch_device != "") {
         controller_touch_device = Input::CreateDevice<Input::TouchDevice>(

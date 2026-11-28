@@ -96,6 +96,8 @@ private:
     void RenderScreenshot();
     void RenderScreenshotWithStagingCopy();
     bool TryRenderScreenshotWithHostMemory();
+    void RenderFrameOutput();
+    void ReleaseFrameOutput();
     void PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout);
     void RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
                         bool flipped);
@@ -155,6 +157,19 @@ private:
     bool secondaryWindowEnabled;
     bool screenRendered;
     u64 previous_game_frame_tick{};
+
+    /// The frame output (RendererBase::SetFrameOutput): drawn into its own image, copied to one of two buffers the
+    /// CPU can read, and handed over once the GPU is done with it (a frame or so later)
+    struct FrameOutputBuffer {
+        vk::Buffer buffer{};
+        VmaAllocation allocation{};
+        void* mapped{};
+        u64 tick{};
+        bool pending{};
+    };
+    Frame frame_output{};
+    std::array<FrameOutputBuffer, 2> frame_output_buffers{};
+    u32 frame_output_index{};
 };
 
 } // namespace Vulkan

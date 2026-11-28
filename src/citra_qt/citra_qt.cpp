@@ -45,6 +45,9 @@
 #include "citra_qt/bootmanager.h"
 #include "citra_qt/camera/qt_multimedia_camera.h"
 #include "citra_qt/camera/still_image_camera.h"
+#if defined(ENABLE_WIIU_GAMEPAD) && defined(ENABLE_FFMPEG)
+#include "citra_qt/camera/wiiu_gamepad_camera.h"
+#endif
 #include "citra_qt/citra_qt.h"
 #include "citra_qt/compatibility_list.h"
 #include "citra_qt/configuration/config.h"
@@ -84,6 +87,9 @@
 #include "citra_qt/update_checker.h"
 #endif
 #include "citra_qt/util/clickable_label.h"
+#ifdef ENABLE_WIIU_GAMEPAD
+#include "citra_qt/wiiu_gamepad.h"
+#endif
 #include "citra_qt/util/graphics_device_info.h"
 #include "citra_qt/util/util.h"
 #include "common/arch.h"
@@ -419,6 +425,9 @@ GMainWindow::GMainWindow(Core::System& system_)
     qt_cameras = std::make_shared<Camera::QtMultimediaCameraHandlerFactory>();
     Camera::RegisterFactory("image", std::make_unique<Camera::StillImageCameraFactory>());
     Camera::RegisterFactory("qt", std::make_unique<Camera::QtMultimediaCameraFactory>(qt_cameras));
+#if defined(ENABLE_WIIU_GAMEPAD) && defined(ENABLE_FFMPEG)
+    Camera::RegisterFactory("wiiu_gamepad", std::make_unique<Camera::WiiUGamePadCameraFactory>());
+#endif
 
     system.RegisterInfoLEDColorChanged([this]() { emit InfoLEDColorChanged(); });
 
@@ -601,6 +610,9 @@ void GMainWindow::InitializeWidgets() {
     });
 
     InputCommon::Init();
+#ifdef ENABLE_WIIU_GAMEPAD
+    WiiUGamePad::Init(system);
+#endif
     multiplayer_state = new MultiplayerState(system, this, game_list->GetModel(),
                                              ui->action_Leave_Room, ui->action_Show_Room);
     multiplayer_state->setVisible(false);
@@ -1687,6 +1699,11 @@ void GMainWindow::BootGame(const QString& filename) {
     }
 
     // Create and start the emulation thread
+#ifdef ENABLE_WIIU_GAMEPAD
+    // the screens and the sound to the Wii U GamePad too
+    WiiUGamePad::Update(system, true);
+#endif
+
     emu_thread = std::make_unique<EmuThread>(system, *render_window);
     emit EmulationStarting(emu_thread.get());
     emu_thread->start();
@@ -1782,6 +1799,11 @@ void GMainWindow::ShutdownGame() {
     system.frame_limiter.SetFrameAdvancing(false);
 
     emit EmulationStopping();
+
+#ifdef ENABLE_WIIU_GAMEPAD
+    // (Azahar's own picture on the Wii U GamePad again)
+    WiiUGamePad::Update(system, false);
+#endif
 
     // Wait for emulation thread to complete and delete it
     emu_thread->wait();
@@ -3165,6 +3187,9 @@ void GMainWindow::OnConfigure() {
             setMouseTracking(false);
         }
         ReloadTurbo();
+#ifdef ENABLE_WIIU_GAMEPAD
+        WiiUGamePad::Update(system, emulation_running);
+#endif
         UpdateSecondaryWindowVisibility();
         UpdateBootHomeMenuState();
         UpdateStatusButtons();

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ConfigureWiiUGamePad</class>
+ <widget class="QWidget" name="ConfigureWiiUGamePad">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>440</width>
+    <height>460</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QGroupBox" name="connection_group">
+     <property name="title">
+      <string>Wii U GamePad</string>
+     </property>
+     <layout class="QVBoxLayout" name="connection_layout">
+      <item>
+       <widget class="QLabel" name="status_label">
+        <property name="text">
+         <string>GamePad: Not Connected</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="help_label">
+        <property name="text">
+         <string>Open Azahar on a Wii U GamePad running wup-homebrew, on the same network as this computer. It connects by itself: its buttons, sticks, touch screen and motion sensors work as the 3DS's at once, and it shows the screens and plays the sound.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="screens_group">
+     <property name="title">
+      <string>Screens</string>
+     </property>
+     <layout class="QVBoxLayout" name="screens_layout">
+      <item>
+       <layout class="QHBoxLayout" name="screen_layout_row">
+        <item>
+         <widget class="QLabel" name="screen_layout_label">
+          <property name="text">
+           <string>Screen Layout</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="screen_layout_combobox">
+          <item>
+           <property name="text">
+            <string>Bottom Screen</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Side by Side</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="use_integer_scaling">
+        <property name="text">
+         <string>Use Integer Scaling</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="toggle_linear_filter">
+        <property name="text">
+         <string>Enable Linear Filtering</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="audio_group">
+     <property name="title">
+      <string>Audio</string>
+     </property>
+     <layout class="QVBoxLayout" name="audio_layout">
+      <item>
+       <layout class="QHBoxLayout" name="audio_output_row">
+        <item>
+         <widget class="QLabel" name="audio_output_label">
+          <property name="text">
+           <string>Output</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="audio_output_combobox">
+          <item>
+           <property name="text">
+            <string>GamePad</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Computer</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Both</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="use_microphone">
+        <property name="text">
+         <string>Use the GamePad's microphone</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="motion_group">
+     <property name="title">
+      <string>Motion</string>
+     </property>
+     <layout class="QVBoxLayout" name="motion_layout">
+      <item>
+       <widget class="QCheckBox" name="use_motion">
+        <property name="text">
+         <string>Use the GamePad's motion sensors</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <spacer name="vertical_spacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>20</width>
+       <height>40</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

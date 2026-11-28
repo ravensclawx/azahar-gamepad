@@ -19,6 +19,9 @@
 #include "citra_qt/configuration/configure_storage.h"
 #include "citra_qt/configuration/configure_system.h"
 #include "citra_qt/configuration/configure_ui.h"
+#ifdef ENABLE_WIIU_GAMEPAD
+#include "citra_qt/configuration/configure_wiiu_gamepad.h"
+#endif
 #include "citra_qt/hotkeys.h"
 #include "common/settings.h"
 #include "core/core.h"
@@ -42,7 +45,12 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
       camera_tab{std::make_unique<ConfigureCamera>(this)},
       debug_tab{std::make_unique<ConfigureDebug>(is_powered_on, this)},
       storage_tab{std::make_unique<ConfigureStorage>(is_powered_on, this)},
-      web_tab{std::make_unique<ConfigureWeb>(this)}, ui_tab{std::make_unique<ConfigureUi>(this)} {
+      web_tab{std::make_unique<ConfigureWeb>(this)}, ui_tab{std::make_unique<ConfigureUi>(this)}
+#ifdef ENABLE_WIIU_GAMEPAD
+      ,
+      gamepad_tab{std::make_unique<ConfigureWiiUGamePad>(this)}
+#endif
+{
     Settings::SetConfiguringGlobal(true);
 
     ui->setupUi(this);
@@ -61,6 +69,9 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
     ui->tabWidget->addTab(storage_tab.get(), tr("Storage"));
     ui->tabWidget->addTab(web_tab.get(), tr("Network"));
     ui->tabWidget->addTab(ui_tab.get(), tr("UI"));
+#ifdef ENABLE_WIIU_GAMEPAD
+    ui->tabWidget->addTab(gamepad_tab.get(), tr("GamePad"));
+#endif
 
     hotkeys_tab->Populate(registry);
     hotkeys_controller_tab->Populate(registry);
@@ -120,6 +131,9 @@ void ConfigureDialog::ApplyConfiguration() {
     web_tab->ApplyConfiguration();
     ui_tab->ApplyConfiguration();
     storage_tab->ApplyConfiguration();
+#ifdef ENABLE_WIIU_GAMEPAD
+    gamepad_tab->ApplyConfiguration();
+#endif
     system.ApplySettings();
     Settings::LogSettings();
 }
@@ -134,7 +148,13 @@ void ConfigureDialog::PopulateSelectionList() {
          {tr("System"), {system_tab.get(), camera_tab.get(), storage_tab.get()}},
          {tr("Graphics"), {enhancements_tab.get(), layout_tab.get(), graphics_tab.get()}},
          {tr("Audio"), {audio_tab.get()}},
-         {tr("Controls"), {input_tab.get(), hotkeys_controller_tab.get(), hotkeys_tab.get()}}}};
+         {tr("Controls"),
+          {input_tab.get(), hotkeys_controller_tab.get(), hotkeys_tab.get()
+#ifdef ENABLE_WIIU_GAMEPAD
+                                                              ,
+           gamepad_tab.get()
+#endif
+          }}}};
 
     for (const auto& entry : items) {
         auto* const item = new QListWidgetItem(entry.first);
@@ -175,6 +195,9 @@ void ConfigureDialog::RetranslateUI() {
     web_tab->RetranslateUI();
     ui_tab->RetranslateUI();
     storage_tab->RetranslateUI();
+#ifdef ENABLE_WIIU_GAMEPAD
+    gamepad_tab->RetranslateUI();
+#endif
 }
 
 void ConfigureDialog::UpdateVisibleTabs() {
@@ -196,7 +219,11 @@ void ConfigureDialog::UpdateVisibleTabs() {
         {debug_tab.get(), tr("Debug")},
         {storage_tab.get(), tr("Storage")},
         {web_tab.get(), tr("Network")},
-        {ui_tab.get(), tr("UI")}};
+        {ui_tab.get(), tr("UI")},
+#ifdef ENABLE_WIIU_GAMEPAD
+        {gamepad_tab.get(), tr("GamePad")},
+#endif
+    };
 
     ui->tabWidget->clear();
 

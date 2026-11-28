@@ -2,6 +2,8 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <algorithm>
+#include <cmath>
 #include "common/color.h"
 #include "core/core.h"
 #include "video_core/gpu.h"
@@ -20,6 +22,7 @@ RendererSoftware::~RendererSoftware() = default;
 void RendererSoftware::SwapBuffers() {
     system.perf_stats->StartSwap();
     PrepareRenderTarget();
+    RenderFrameOutput();
     system.perf_stats->EndSwap();
     EndFrame();
 }
@@ -77,6 +80,65 @@ void RendererSoftware::LoadFBToScreenInfo(int i, const Pica::ColorFill& color_fi
             std::memcpy(dest, color.AsArray(), sizeof(color));
         }
     }
+}
+
+namespace {
+
+/// A screen (RGBA, upright, w x h) into rect of the picture (B, G, R, x): each pixel the nearest one, or (filtered,
+/// when scaled by a fraction) between the four nearest
+void DrawScreen(std::vector<u32>& out, u32 out_width, const ScreenInfo& screen,
+                const Common::Rectangle<u32>& rect, bool filter) {
+    const u32 w = screen.height, h = screen.width; // (stored rotated: see LoadFBToScreenInfo)
+    const u32 rw = rect.GetWidth(), rh = rect.GetHeight();
+    if (w == 0 || h == 0 || rw == 0 || rh == 0 || screen.pixels.size() < w * h * 4) {
+        return;
+    }
+    const bool smooth = filter && (rw % w != 0 || rh % h != 0);
+    const auto pixel = [&](u32 x, u32 y) {
+        const u8* p = &screen.pixels[(y * w + x) * 4];
+        return Common::Vec3<u32>(p[0], p[1], p[2]);
+    };
+    for (u32 oy = 0; oy < rh; oy++) {
+        u32* row = &out[(rect.top + oy) * out_width + rect.left];
+        const float fy = std::clamp((oy + 0.5f) * h / rh - 0.5f, 0.0f, h - 1.0f);
+        for (u32 ox = 0; ox < rw; ox++) {
+            Common::Vec3<u32> c;
+            if (!smooth) {
+                c = pixel(ox * w / rw, oy * h / rh);
+            } else {
+                const float fx = std::clamp((ox + 0.5f) * w / rw - 0.5f, 0.0f, w - 1.0f);
+                const u32 x0 = static_cast<u32>(fx), y0 = static_cast<u32>(fy);
+                const u32 x1 = std::min(x0 + 1, w - 1), y1 = std::min(y0 + 1, h - 1);
+                const u32 ax = static_cast<u32>((fx - x0) * 256), ay = static_cast<u32>((fy - y0) * 256);
+                const auto top = pixel(x0, y0) * (256 - ax) + pixel(x1, y0) * ax;
+                const auto bottom = pixel(x0, y1) * (256 - ax) + pixel(x1, y1) * ax;
+                c = (top * (256 - ay) + bottom * ay) / 65536;
+            }
+            row[ox] = 0xFF000000u | c.r() << 16 | c.g() << 8 | c.b();
+        }
+    }
+}
+
+} // Anonymous namespace
+
+void RendererSoftware::RenderFrameOutput() {
+    Layout::FramebufferLayout layout;
+    if (!GetFrameOutputLayout(layout)) {
+        frame_output = {};
+        return;
+    }
+    frame_output.assign(layout.width * layout.height, 0xFF000000u);
+    drawing_frame_output = true;
+    const bool filter = UseLinearFiltering();
+    drawing_frame_output = false;
+    if (layout.top_screen_enabled) {
+        DrawScreen(frame_output, layout.width, screen_infos[0], layout.top_screen, filter);
+    }
+    if (layout.bottom_screen_enabled) {
+        DrawScreen(frame_output, layout.width, screen_infos[2], layout.bottom_screen, filter);
+    }
+    DeliverFrameOutput(reinterpret_cast<const u8*>(frame_output.data()), layout.width,
+                       layout.height, layout.width * 4);
 }
 
 } // namespace SwRenderer

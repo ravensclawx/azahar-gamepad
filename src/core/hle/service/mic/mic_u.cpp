@@ -4,6 +4,7 @@
 
 #include <span>
 #include <boost/serialization/weak_ptr.hpp>
+#include "audio_core/external_input.h"
 #include "audio_core/input.h"
 #include "audio_core/input_details.h"
 #include "common/archives.h"
@@ -376,8 +377,9 @@ struct MIC_U::Impl {
             mic.reset();
         }
 
-        mic = AudioCore::GetInputDetails(Settings::values.input_type.GetValue())
-                  .create_input(system, Settings::values.input_device.GetValue());
+        mic = AudioCore::WithExternalMicrophone(
+            AudioCore::GetInputDetails(Settings::values.input_type.GetValue())
+                .create_input(system, Settings::values.input_device.GetValue()));
         if (was_sampling) {
             StartSampling();
         }

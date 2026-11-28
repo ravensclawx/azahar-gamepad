@@ -12,6 +12,7 @@
 #include "core/hle/kernel/event.h"
 #include "core/hle/kernel/shared_memory.h"
 #include "core/hle/service/hid/hid.h"
+#include "core/hle/service/hid/wiiu_gamepad.h"
 #include "core/hle/service/ir/ir_rst.h"
 #include "core/movie.h"
 
@@ -53,12 +54,19 @@ struct SharedMem {
 static_assert(sizeof(SharedMem) == 0x98, "SharedMem has wrong size!");
 
 void IR_RST::LoadInputDevices() {
-    zl_button = Input::CreateDevice<Input::ButtonDevice>(
-        Settings::values.current_input_profile.buttons[Settings::NativeButton::ZL]);
-    zr_button = Input::CreateDevice<Input::ButtonDevice>(
-        Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]);
-    c_stick = Input::CreateDevice<Input::AnalogDevice>(
-        Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]);
+    // (each with the Wii U GamePad's beside it: hid/wiiu_gamepad.h)
+    zl_button = HID::WiiUGamePad::WithButton(
+        Input::CreateDevice<Input::ButtonDevice>(
+            Settings::values.current_input_profile.buttons[Settings::NativeButton::ZL]),
+        Settings::NativeButton::ZL);
+    zr_button = HID::WiiUGamePad::WithButton(
+        Input::CreateDevice<Input::ButtonDevice>(
+            Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]),
+        Settings::NativeButton::ZR);
+    c_stick = HID::WiiUGamePad::WithAnalog(
+        Input::CreateDevice<Input::AnalogDevice>(
+            Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]),
+        Settings::NativeAnalog::CStick);
 }
 
 void IR_RST::UnloadInputDevices() {

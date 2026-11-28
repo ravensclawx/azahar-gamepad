@@ -140,6 +140,7 @@ RendererVulkan::~RendererVulkan() {
     scheduler.Finish();
     main_present_window.WaitPresent();
     device.waitIdle();
+    ReleaseFrameOutput();
 
     device.destroyShaderModule(present_vertex_shader);
     for (u32 i = 0; i < PRESENT_PIPELINES; i++) {
@@ -186,7 +187,7 @@ void RendererVulkan::PrepareRendertarget() {
 }
 
 void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout) {
-    const auto sampler = present_samplers[!Settings::values.filter_mode.GetValue()];
+    const auto sampler = present_samplers[!UseLinearFiltering()];
     const auto present_set = present_heap.Commit();
     for (u32 index = 0; index < screen_infos.size(); index++) {
         update_queue.AddImageSampler(present_set, 0, index, screen_infos[index].image_view,
@@ -1146,6 +1147,7 @@ void RendererVulkan::SwapBuffers() {
     const Layout::FramebufferLayout& layout = render_window.GetFramebufferLayout();
     PrepareRendertarget();
     RenderScreenshot();
+    RenderFrameOutput();
     isSecondaryWindow = false;
     RenderToWindow(main_present_window, layout, false);
 #ifndef ANDROID
@@ -1201,6 +1203,143 @@ void RendererVulkan::RenderScreenshot() {
     }
 
     settings.screenshot_complete_callback(false);
+}
+
+void RendererVulkan::ReleaseFrameOutput() {
+    const vk::Device device = instance.GetDevice();
+    for (auto& out : frame_output_buffers) {
+        if (out.buffer) {
+            vmaDestroyBuffer(instance.GetAllocator(), out.buffer, out.allocation);
+        }
+        out = {};
+    }
+    if (frame_output.image) {
+        vmaDestroyImage(instance.GetAllocator(), frame_output.image, frame_output.allocation);
+        device.destroyFramebuffer(frame_output.framebuffer);
+        device.destroyImageView(frame_output.image_view);
+    }
+    frame_output = {};
+}
+
+void RendererVulkan::RenderFrameOutput() {
+    Layout::FramebufferLayout layout;
+    const bool enabled = GetFrameOutputLayout(layout);
+    if (!enabled || layout.width != frame_output.width || layout.height != frame_output.height) {
+        if (frame_output.image) {
+            scheduler.Finish();
+            ReleaseFrameOutput();
+        }
+        if (!enabled) {
+            return;
+        }
+    }
+
+    const u32 width = layout.width;
+    const u32 height = layout.height;
+    const bool swap_red_blue = main_present_window.GetSurfaceFormat() == vk::Format::eR8G8B8A8Unorm;
+
+    // The pictures the GPU has finished, oldest first
+    for (u32 i = 1; i <= frame_output_buffers.size(); i++) {
+        auto& out = frame_output_buffers[(frame_output_index + i) % frame_output_buffers.size()];
+        if (!out.pending || !scheduler.IsFree(out.tick)) {
+            continue;
+        }
+        out.pending = false;
+        vmaInvalidateAllocation(instance.GetAllocator(), out.allocation, 0, VK_WHOLE_SIZE);
+        u8* pixels = static_cast<u8*>(out.mapped);
+        if (swap_red_blue) {
+            for (u32 p = 0; p < width * height; p++) {
+                std::swap(pixels[p * 4 + 0], pixels[p * 4 + 2]);
+            }
+        }
+        DeliverFrameOutput(pixels, width, height, width * 4);
+    }
+
+    if (!frame_output.image) {
+        main_present_window.RecreateFrame(&frame_output, width, height);
+        for (auto& out : frame_output_buffers) {
+            const VkBufferCreateInfo buffer_info = {
+                .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+                .size = width * height * 4,
+                .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+            };
+            const VmaAllocationCreateInfo alloc_info = {
+                .flags = VMA_ALLOCATION_CREATE_MAPPED_BIT |
+                         VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT,
+                .usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+            };
+            VkBuffer buffer{};
+            VmaAllocationInfo info{};
+            if (vmaCreateBuffer(instance.GetAllocator(), &buffer_info, &alloc_info, &buffer,
+                                &out.allocation, &info) != VK_SUCCESS) {
+                LOG_ERROR(Render_Vulkan, "Failed allocating the frame output's buffer");
+                ReleaseFrameOutput();
+                return;
+            }
+            out.buffer = buffer;
+            out.mapped = info.pMappedData;
+        }
+    }
+
+    // The next buffer: still in use by the GPU, this frame is left out (never waited for)
+    auto& out = frame_output_buffers[frame_output_index];
+    if (out.pending) {
+        return;
+    }
+
+    const vk::ClearColorValue window_clear_color = clear_color;
+    clear_color = vk::ClearColorValue{std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f}};
+    drawing_frame_output = true;
+    DrawScreens(&frame_output, layout, false);
+    drawing_frame_output = false;
+    clear_color = window_clear_color;
+
+    scheduler.Record([width, height, image = frame_output.image,
+                      buffer = out.buffer](vk::CommandBuffer cmdbuf) {
+        const vk::ImageMemoryBarrier read_barrier = {
+            .srcAccessMask = vk::AccessFlagBits::eMemoryWrite,
+            .dstAccessMask = vk::AccessFlagBits::eTransferRead,
+            .oldLayout = vk::ImageLayout::eTransferSrcOptimal,
+            .newLayout = vk::ImageLayout::eTransferSrcOptimal,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image,
+            .subresourceRange{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            },
+        };
+        const vk::BufferImageCopy copy = {
+            .bufferOffset = 0,
+            .bufferRowLength = 0,
+            .bufferImageHeight = 0,
+            .imageSubresource{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .mipLevel = 0,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            },
+            .imageOffset = {0, 0, 0},
+            .imageExtent = {width, height, 1},
+        };
+        static constexpr vk::MemoryBarrier host_read_barrier = {
+            .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+            .dstAccessMask = vk::AccessFlagBits::eHostRead,
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+                               vk::PipelineStageFlagBits::eTransfer,
+                               vk::DependencyFlagBits::eByRegion, {}, {}, read_barrier);
+        cmdbuf.copyImageToBuffer(image, vk::ImageLayout::eTransferSrcOptimal, buffer, copy);
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                               vk::PipelineStageFlagBits::eHost, vk::DependencyFlagBits::eByRegion,
+                               host_read_barrier, {}, {});
+    });
+    out.tick = scheduler.CurrentTick();
+    out.pending = true;
+    frame_output_index = (frame_output_index + 1) % frame_output_buffers.size();
 }
 
 void RendererVulkan::RenderScreenshotWithStagingCopy() {

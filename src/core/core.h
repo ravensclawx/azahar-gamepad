@@ -74,6 +74,8 @@ class AppLoader;
 
 namespace Core {
 
+struct ExtraOutput;
+
 class ARM_Interface;
 class ExclusiveMonitor;
 class Timing;
@@ -325,6 +327,9 @@ public:
         return video_dumper;
     }
 
+    /// Another place the screens and the sound go to (extra_output.h); null: none. Kept across resets.
+    void SetExtraOutput(std::shared_ptr<const ExtraOutput> output);
+
     std::unique_ptr<PerfStats> perf_stats;
     FrameLimiter frame_limiter;
 
@@ -516,6 +521,11 @@ private:
 
     /// Video dumper backend
     std::shared_ptr<VideoDumper::Backend> video_dumper;
+
+    /// The extra output, and handing it to the renderer and the DSP
+    std::mutex extra_output_mutex;
+    std::shared_ptr<const ExtraOutput> extra_output;
+    void ApplyExtraOutput();
 
     /// Custom texture cache system
     std::unique_ptr<VideoCore::CustomTexManager> custom_tex_manager;

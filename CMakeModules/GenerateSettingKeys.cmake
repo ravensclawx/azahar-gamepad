@@ -260,6 +260,12 @@ if (ENABLE_QT)
         "calloutFlags"
         "showConsole"
         "bypass_audio_effects"
+        "wiiu_gamepad_screen_layout"
+        "wiiu_gamepad_integer_scaling"
+        "wiiu_gamepad_linear_filtering"
+        "wiiu_gamepad_sound_output"
+        "wiiu_gamepad_microphone"
+        "wiiu_gamepad_motion"
     )
         set(SETTING_KEY_LIST "${SETTING_KEY_LIST}\n\"${KEY}\",")
         set(SETTING_KEY_DEFINITIONS "${SETTING_KEY_DEFINITIONS}\nDEFINE_KEY(${KEY})")

@@ -33,6 +33,9 @@ private:
 
     void ReadValues();
     void ReadAudioValues();
+#ifdef ENABLE_WIIU_GAMEPAD
+    void ReadWiiUGamePadValues();
+#endif
     void ReadCameraValues();
     void ReadControlValues();
     void ReadCoreValues();
@@ -54,6 +57,9 @@ private:
 
     void SaveValues();
     void SaveAudioValues();
+#ifdef ENABLE_WIIU_GAMEPAD
+    void SaveWiiUGamePadValues();
+#endif
     void SaveCameraValues();
     void SaveControlValues();
     void SaveCoreValues();

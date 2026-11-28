@@ -45,6 +45,37 @@ void RendererBase::UpdateCurrentFramebufferLayout(bool is_portrait_mode) {
     }
 }
 
+void RendererBase::SetFrameOutput(const Layout::FramebufferLayout& layout, bool linear_filtering,
+                                  FrameOutputCallback callback) {
+    std::scoped_lock lock{frame_output_mutex};
+    frame_output_layout = layout;
+    frame_output_linear_filtering = linear_filtering;
+    frame_output_callback = std::move(callback);
+}
+
+bool RendererBase::GetFrameOutputLayout(Layout::FramebufferLayout& layout) {
+    std::scoped_lock lock{frame_output_mutex};
+    if (!frame_output_callback) {
+        return false;
+    }
+    layout = frame_output_layout;
+    frame_output_linear_filtering_now = frame_output_linear_filtering;
+    return true;
+}
+
+bool RendererBase::UseLinearFiltering() const {
+    return drawing_frame_output ? frame_output_linear_filtering_now
+                                : Settings::values.filter_mode.GetValue();
+}
+
+void RendererBase::DeliverFrameOutput(const u8* bgra, u32 width, u32 height, std::size_t stride) {
+    std::scoped_lock lock{frame_output_mutex};
+    if (frame_output_callback && width == frame_output_layout.width &&
+        height == frame_output_layout.height) {
+        frame_output_callback(bgra, width, height, stride);
+    }
+}
+
 void RendererBase::EndFrame() {
     current_frame++;
 

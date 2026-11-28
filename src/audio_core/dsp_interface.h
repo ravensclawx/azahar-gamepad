@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -106,6 +107,15 @@ public:
     void EnableStretching(bool enable);
 
     /**
+     * The sound played elsewhere too (e.g. a Wii U GamePad's speakers): every frame the sink plays, stereo, after the
+     * volume, at the sink's sample rate, from the sink's thread. When the tap returns true the sink itself plays
+     * silence instead. An empty tap ends it.
+     */
+    using OutputTap =
+        std::function<bool(const s16* frames, std::size_t num_frames, u32 sample_rate)>;
+    void SetOutputTap(OutputTap tap);
+
+    /**
      * Adds one frame of CSND output. On hardware CSND and the DSP reach the codec chip on separate
      * I2S lines and the codec mixes them, here the frame is mixed to the DSP output.
      * Must be called once per audio frame period.
@@ -134,6 +144,9 @@ private:
     std::size_t backlog_window_frames = 0;
     TimeStretcher time_stretcher;
     std::unique_ptr<Sink> sink;
+
+    std::mutex output_tap_mutex;
+    OutputTap output_tap;
 
     std::mutex csnd_mutex;
     StereoBuffer16 csnd_pending;

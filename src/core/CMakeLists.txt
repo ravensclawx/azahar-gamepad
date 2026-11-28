@@ -36,6 +36,7 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     cheats/gateway_cheat.h
     core.cpp
     core.h
+    extra_output.h
     core_timing.cpp
     core_timing.h
     file_sys/archive_artic.cpp
@@ -328,6 +329,7 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     hle/service/hid/hid_spvr.h
     hle/service/hid/hid_user.cpp
     hle/service/hid/hid_user.h
+    hle/service/hid/wiiu_gamepad.h
     hle/service/http/http_c.cpp
     hle/service/http/http_c.h
     hle/service/ir/extra_hid.cpp
