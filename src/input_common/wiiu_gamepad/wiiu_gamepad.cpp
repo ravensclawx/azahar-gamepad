@@ -55,11 +55,12 @@ Common::Vec3<float> PadGyro(const wupstream_input_t& in) { // roll (z), yaw (y),
     return Common::MakeVec<float>(in.gyro[2], in.gyro[1], in.gyro[0]);
 }
 /// ... into the 3DS's: see above (and Azahar's SDL motion, sdl_impl.cpp)
+// (x and z swapped from what was inferred: on a real GamePad, tilting it forward came out as a tilt to the left)
 Common::Vec3<float> To3DSAccel(const Common::Vec3<float>& pad) {
-    return Common::MakeVec(pad.x, pad.z, pad.y) / AccelRawPerG;
+    return Common::MakeVec(pad.y, pad.z, pad.x) / AccelRawPerG;
 }
 Common::Vec3<float> To3DSGyro(const Common::Vec3<float>& pad, float raw_per_degree) {
-    return Common::MakeVec(-pad.x, -pad.z, -pad.y) / raw_per_degree;
+    return Common::MakeVec(-pad.y, -pad.z, -pad.x) / raw_per_degree;
 }
 
 /**
