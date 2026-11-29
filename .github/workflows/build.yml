@@ -6,6 +6,7 @@ on:
     tags: [ "*" ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:   # (wup-azahar: GitHub runs no push events on this fork; a release is started by hand on its tag)
 
 permissions:
   id-token: write
