@@ -1,6 +1,8 @@
 **Azahar with the Wii U GamePad as the 3DS's touch screen.**
 
-1. On the GamePad (with [wup-homebrew](https://github.com/ravensclawx/wup-homebrew) 2.1 or later): get **Azahar** from the Homebrew Menu's App Store (+) and open it.
+**New in this release: amiibo.** Put an amiibo on the GamePad's NFC touchpoint while a game runs and Azahar loads it, as File › Load Amiibo does; lift it off and it is removed. Needs wup-homebrew 2.2 and the Azahar app 1.1 from the App Store.
+
+1. On the GamePad (with [wup-homebrew](https://github.com/ravensclawx/wup-homebrew) 2.2 or later for amiibo): get **Azahar** from the Homebrew Menu's App Store (+) and open it.
 2. On your computer, on the same network: download wup-azahar below for your system and open it.
 3. Load a 3DS game. The bottom screen appears on the GamePad: touch it, play with its buttons and sticks, tilt it, hear the sound, talk into its microphone and use its camera.
 

@@ -204,6 +204,7 @@ private:
     void SetDiscordEnabled(bool state);
 #endif
     void LoadAmiibo(const QString& filename);
+    void OnGamePadNfc(bool present, const QByteArray& data); ///< the Wii U GamePad's NFC reader
 
     /**
      * Stores the filename in the recently loaded files list.

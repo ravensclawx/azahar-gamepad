@@ -206,6 +206,9 @@ struct Client::Impl {
     std::mutex camera_mutex;
     std::function<void(const u8*, std::size_t)> camera_sink;
 
+    std::mutex nfc_mutex;
+    std::function<void(bool, const u8*, std::size_t)> nfc_sink;
+
     void Run();
     void Session(wupstream* pad);
 };
@@ -261,6 +264,8 @@ void Client::Impl::Session(wupstream* pad) {
         return;
     }
 
+    static wupstream_nfc_t nfc_tag; // (924 bytes of tag: off the stack)
+    u32 nfc_change = 0;
     while (!quit) {
         wupstream_input_t in;
         if (wupstream_input(pad, &in) != 0) {
@@ -309,6 +314,19 @@ void Client::Impl::Session(wupstream* pad) {
                 while ((n = wupstream_camera(pad, camera.data(), static_cast<int>(camera.size()))) >
                        0) {
                     camera_sink(camera.data(), static_cast<std::size_t>(n));
+                }
+            }
+        }
+
+        // the NFC reader, while a game runs and someone listens (switched on by the first call): each
+        // change once
+        if (game_running) {
+            std::scoped_lock lock{nfc_mutex};
+            if (nfc_sink) {
+                const int r = wupstream_nfc(pad, &nfc_tag);
+                if (r >= 0 && nfc_tag.change != nfc_change) {
+                    nfc_change = nfc_tag.change;
+                    nfc_sink(r == 1, nfc_tag.data, r == 1 ? static_cast<std::size_t>(nfc_tag.len) : 0);
                 }
             }
         }
@@ -469,6 +487,11 @@ std::size_t Client::ReadMic(s16* samples, std::size_t max) {
 void Client::SetCameraSink(std::function<void(const u8*, std::size_t)> sink) {
     std::scoped_lock lock{impl->camera_mutex};
     impl->camera_sink = std::move(sink);
+}
+
+void Client::SetNfcSink(std::function<void(bool, const u8*, std::size_t)> sink) {
+    std::scoped_lock lock{impl->nfc_mutex};
+    impl->nfc_sink = std::move(sink);
 }
 
 namespace {

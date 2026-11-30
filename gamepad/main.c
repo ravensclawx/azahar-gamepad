@@ -4,7 +4,7 @@
  *
  * Protocol (UDP, little endian). The pad listens on port 50000.
  *   pad -> broadcast:50001  'B' 2 0 0, then the app's tag (4 bytes)   every second while no computer is connected
- *   PC  -> pad   'H' 2 flags(1 = the microphone, 2 = the camera) light, then the tag  hello / keepalive (every 250 ms);
+ *   PC  -> pad   'H' 2 flags(1 = the microphone, 2 = the camera, 4 = NFC) light, then the tag  hello / keepalive (every 250 ms);
  *                light: the backlight 1..6 (0 = leave it), bit 6 = off, bit 7 = keep it
  *   The tag pairs a GamePad app with its own computer program: the melonDS app ("MLDS") streams only from wup-melonds,
  *   and wup-melonds connects only to it. WUP Stream itself is "WUPS", and takes version 1 too (no tag: 'B' 1 0 0,
@@ -18,6 +18,9 @@
  *   pad -> PC    'C' run part parts, u32 frame, then <= 1024 bytes: the camera, encoded (640 x 480 H.264 slice data); run
  *                counts the encoder's starts, frame is the number within the run (0: a keyframe; every frame the
  *                encoder made is counted, sent or not: a gap is a lost frame, and only a new run repairs it)
+ *   pad -> PC    'T' present protocol uid_len, u32 change, atqa[2], sak, whole(1: data is the tag's whole memory),
+ *                u16 data length, 0 0, uid[10], 0 0, then the data (a Type 2 tag's pages; <= 924 bytes): the NFC reader.
+ *                change counts the tags put down and taken away; sent at every change and twice a second
  *   pad -> PC    'N' count 0 0, then count x {u32 frame, u16 packet (0xffff: all of it), u16 0}: send these again
  *   pad -> PC    'I' flags(1 = send a keyframe; bits 1-3: frames waiting for the decoder), u16 clock ticks (~1 us)
  *                since the screen's last refresh, u8 backlight (1..6, 0 = off), 0 0 0, the 128-byte input report
@@ -220,6 +223,83 @@ static void cam_poll(void) {
     }
 }
 
+/* ---- NFC (asked for with the hello's bit 2): a thread of its own looks for tags and reads them (the kernel's reader
+   blocks for milliseconds at a time: never the video's loop), and reports what is on the reader ('T'): at every change,
+   and twice a second (UDP: a lost report is made good by the next). Type 2 tags (amiibo, NTAG) are read whole when put
+   down, then checked for every 300 ms by reading their first page; other tags are only identified. */
+static struct { u8 present, proto, uid_len, sak, whole, atqa[2]; u16 len; u8 uid[10]; u8 data[231 * 4]; } nfc_cur;
+static volatile u32 nfc_want, nfc_change, nfc_quit;
+static int nfc_lock = -1, nfc_thread = -1;
+static u32 nfc_sent = ~0u, nfc_ms;
+static void nfc_publish(const wup_nfc_tag_t *t, const u8 *data, int len) {
+    wup_sem_wait(nfc_lock, -1);
+    memset(&nfc_cur, 0, sizeof nfc_cur);
+    if (t) {
+        nfc_cur.present = 1; nfc_cur.proto = t->protocol; nfc_cur.uid_len = t->uid_len; nfc_cur.sak = t->sak;
+        memcpy(nfc_cur.atqa, t->atqa, 2); memcpy(nfc_cur.uid, t->uid, t->uid_len);
+        if (len > 0) { nfc_cur.whole = 1; nfc_cur.len = (u16)len; memcpy(nfc_cur.data, data, (size_t)len); }
+    }
+    nfc_change++;
+    wup_sem_signal(nfc_lock);
+}
+static void nfc_run(void *unused) {
+    (void)unused;
+    static u8 mem[231 * 4];
+    int open = 0, have = 0, misses = 0;
+    wup_nfc_tag_t cur;
+    while (!nfc_quit) {
+        if (!nfc_want) {
+            if (open) { wup_nfc_close(); open = 0; if (have) { have = 0; nfc_publish(NULL, NULL, 0); } }
+            wup_thread_sleep(100); continue;
+        }
+        if (!open) {
+            if (wup_nfc_open()) { wup_log("wupstream: the NFC reader did not start\n"); wup_thread_sleep(2000); continue; }
+            open = 1;
+        }
+        wup_nfc_tag_t t;
+        int r = wup_nfc_poll(&t);
+        if (r == 1 && (!have || t.uid_len != cur.uid_len || memcmp(t.uid, cur.uid, t.uid_len))) {   /* put down */
+            int len = 0;
+            if (t.protocol == WUP_NFC_T2T) {
+                int pages = wup_nfc_t2_pages();
+                if (pages > 0 && !wup_nfc_t2_read(0, pages, mem)) len = pages * 4;
+            }
+            cur = t; have = 1; misses = 0;
+            nfc_publish(&t, mem, len);
+        } else if (r == 1) {                                  /* still there? */
+            u8 rd[2] = { 0x30, 0x00 }, b[16];
+            if (t.protocol != WUP_NFC_T2T || wup_nfc_transceive(rd, 2, b, sizeof b, 100) < 0) {
+                wup_nfc_release();                            /* (others: found again by the next poll if still there) */
+                if (t.protocol == WUP_NFC_T2T) { have = 0; nfc_publish(NULL, NULL, 0); }
+            }
+            misses = 0;
+        } else if (have && ++misses >= 4) { have = 0; nfc_publish(NULL, NULL, 0); }   /* taken away */
+        wup_thread_sleep(have ? 300 : 100);
+    }
+    if (open) wup_nfc_close();
+}
+static void nfc(int on) {
+    nfc_want = (u32)on;
+    if (on && nfc_thread < 0) {
+        if (nfc_lock < 0) nfc_lock = wup_sem_new(1, 1);
+        nfc_quit = 0; nfc_thread = wup_thread_start(nfc_run, NULL, 8192, -1);
+    }
+}
+static void nfc_report(u32 now) {
+    if (!nfc_want || nfc_lock < 0 || (nfc_sent == nfc_change && now - nfc_ms < 500)) return;
+    static u8 m[28 + sizeof nfc_cur.data] __attribute__((aligned(4)));
+    wup_sem_wait(nfc_lock, -1);
+    u32 c = nfc_change;
+    memset(m, 0, 28);
+    m[0] = 'T'; m[1] = nfc_cur.present; m[2] = nfc_cur.proto; m[3] = nfc_cur.uid_len; memcpy(m + 4, &c, 4);
+    m[8] = nfc_cur.atqa[0]; m[9] = nfc_cur.atqa[1]; m[10] = nfc_cur.sak; m[11] = nfc_cur.whole;
+    m[12] = (u8)nfc_cur.len; m[13] = (u8)(nfc_cur.len >> 8); memcpy(m + 16, nfc_cur.uid, 10);
+    memcpy(m + 28, nfc_cur.data, nfc_cur.len);
+    u32 n = 28u + nfc_cur.len;
+    wup_sem_signal(nfc_lock);
+    send_peer(m, n); nfc_sent = c; nfc_ms = now;
+}
+
 /* ---- the backlight: the computer's level while it streams (1..6: the pad's own table, as wupstream counts them; libwup
    takes a percentage), off and on. Told back to the computer as a level (1..6), the menu's own taken to the nearest. */
 static u32 light_now, light_off;
@@ -262,7 +342,7 @@ static void draw_waiting(void) {
 static void end_session(void) {
     cam(0); cam_want = 0;                                  /* (the encoder first: it runs beside the decoder) */
     if (shown) { gfx_brightness(0); wup_video_close(); draw_waiting(); }   /* (the screen was the decoder's: drawn again, dark) */
-    motor(0, 0); mic(0);
+    motor(0, 0); mic(0); nfc(0);
     if (light_off) light_off = 0;
     if (light_now) { light_now = 0; wup_backlight(wup_backlight_level()); }
     peer_on = von = sync = 0; need_idr = 1;
@@ -281,8 +361,8 @@ static void packet(const u8 *d, u32 len, const struct sockaddr_in *from, u32 now
     }
     if (!peer_on || from->sin_addr.s_addr != peer_sa.sin_addr.s_addr || from->sin_port != peer_sa.sin_port) return;
     last_ms = now;
-    if (h[0] == 'H') { mic(h[2] & 1); cam(h[2] >> 1 & 1); light(h[3]); }   /* (hello: byte 2 bit 0 = the microphone, bit 1 =
-                                                           the camera; byte 3 = the backlight) */
+    if (h[0] == 'H') { mic(h[2] & 1); cam(h[2] >> 1 & 1); nfc(h[2] >> 2 & 1); light(h[3]); }   /* (hello: byte 2 bit 0 = the
+                                                           microphone, bit 1 = the camera, bit 2 = NFC; byte 3 = the backlight) */
     if (h[0] == 'V' && n == 16) video(d + 16, len, h, now);
     else if (h[0] == 'A' && len > 8) audio(d + 8, len);
     else if (h[0] == 'R') motor(h[1] & 1, now);
@@ -311,6 +391,7 @@ static void tick(u32 now) {                               /* every 1-2 ms */
     if (mic_on) mic_poll(now);
     if (cam_want && !cam_on && von) cam(1);               /* (asked for before the first frame: now) */
     if (cam_on) cam_poll();
+    nfc_report(now);
     if (now - stat_ms >= 5000) {                             /* every 5 s: what the stream did (tools/padlog.py) */
         static const char *const name[] = { "frames ", " keyframes ", " lost ", " resent ", " stalls ", " full ", " gap-ms ", " camera ", " camera-dropped ", " camera-busy ", " camera-restarts " };
         u32 v[] = { frames, keys, lost, resent, stalls, full, gap_max, cam_sent, cam_drop, cam_busy, cam_restarts };
@@ -368,5 +449,6 @@ int main(void) {
         (void)now;
     }
     if (peer_on) end_session();
+    if (nfc_thread >= 0) { nfc_quit = 1; wup_thread_join(nfc_thread, 3000); }
     return 0;
 }

@@ -94,6 +94,11 @@ public:
     /// null: off
     void SetCameraSink(std::function<void(const u8* h264, std::size_t size)> sink);
 
+    /// The GamePad's own NFC reader (on while a sink is set): told each time a tag is put down
+    /// (present, with its UID and, for Type 2 tags such as amiibo, its whole memory: an amiibo's
+    /// 540 bytes) and taken away (not present). Called from the GamePad's thread.
+    void SetNfcSink(std::function<void(bool present, const u8* data, std::size_t size)> sink);
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;

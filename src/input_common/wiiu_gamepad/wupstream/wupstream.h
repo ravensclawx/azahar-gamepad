@@ -59,6 +59,21 @@ int wupstream_camera(wupstream *w, uint8_t *h264, int max);       /* the camera 
                                                                       is lost on the way none come for a moment (the pad's
                                                                       encoder is started again: keep the last picture),
                                                                       then a keyframe and the frames after it. */
+/* NFC: the reader under the GamePad's screen, lower left. The first call switches it on (~2 s to start); then each call
+   says what is on it. Type 2 tags (amiibo, NTAG21x) come with their whole memory, read when put down (an amiibo's 540
+   bytes: the raw dump emulators load); others with their UID alone. */
+typedef struct {
+    int present;                                 /* 1: a tag is on the reader */
+    uint32_t change;                             /* counts tags put down and taken away: a new value, a new event */
+    int protocol;                                /* NCI's: 2 Type 2 (amiibo, NTAG), 4 ISO-DEP, ... */
+    int uid_len;
+    uint8_t uid[10], atqa[2], sak;
+    int whole;                                   /* 1: data is the tag's whole memory */
+    int len;                                     /* data's length (an amiibo: 540) */
+    uint8_t data[924];
+} wupstream_nfc_t;
+int wupstream_nfc(wupstream *w, wupstream_nfc_t *tag);   /* 1 a tag is there (*tag), 0 none, -1 nothing heard from the
+                                                            reader yet (starting, or a GamePad app without NFC) */
 void wupstream_rumble(wupstream *w, int on);                       /* the motor on or off (it stops by itself if the program does) */
 void wupstream_backlight(wupstream *w, int level, int keep);       /* the screen's brightness, 1..6, or 0: the backlight off,
                                                                       while this program runs; keep: also make it wupstream's

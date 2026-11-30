@@ -123,6 +123,9 @@
 #include "core/savestate.h"
 #include "core/system_titles.h"
 #include "input_common/main.h"
+#ifdef ENABLE_WIIU_GAMEPAD
+#include "input_common/wiiu_gamepad/wiiu_gamepad.h"
+#endif
 #include "ui_main.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
@@ -612,6 +615,15 @@ void GMainWindow::InitializeWidgets() {
     InputCommon::Init();
 #ifdef ENABLE_WIIU_GAMEPAD
     WiiUGamePad::Init(system);
+    // the GamePad's own NFC reader: an amiibo put down on it is loaded, taken away removed (as Load
+    // Amiibo and Remove Amiibo do it), on this thread
+    if (auto* pad = InputCommon::WiiUGamePad::Get()) {
+        pad->SetNfcSink([this](bool present, const u8* data, std::size_t size) {
+            const QByteArray bytes(reinterpret_cast<const char*>(data), static_cast<qsizetype>(size));
+            QMetaObject::invokeMethod(
+                this, [this, present, bytes] { OnGamePadNfc(present, bytes); }, Qt::QueuedConnection);
+        });
+    }
 #endif
     multiplayer_state = new MultiplayerState(system, this, game_list->GetModel(),
                                              ui->action_Leave_Room, ui->action_Show_Room);
@@ -3251,6 +3263,29 @@ void GMainWindow::LoadAmiibo(const QString& filename) {
     }
 
     ui->action_Remove_Amiibo->setEnabled(true);
+}
+
+void GMainWindow::OnGamePadNfc(bool present, const QByteArray& data) {
+    if (!emulation_running) {
+        return;
+    }
+    if (!present) {
+        if (ui->action_Remove_Amiibo->isEnabled()) {
+            OnRemoveAmiibo();
+        }
+        return;
+    }
+    if (data.size() < 540) { // (not an amiibo: an NTAG215's whole memory)
+        LOG_INFO(Frontend, "Wii U GamePad: an NFC tag that is not an amiibo ({} bytes)", data.size());
+        return;
+    }
+    const QString path = QDir::temp().filePath(QStringLiteral("azahar_gamepad_nfc.bin"));
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
+        return;
+    }
+    file.close();
+    LoadAmiibo(path);
 }
 
 void GMainWindow::OnRemoveAmiibo() {

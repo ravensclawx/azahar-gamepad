@@ -53,6 +53,7 @@ struct wupstream {
     int cam_cur, cam_ok, cam_restarts, cam_dropn, cam_idr; uint32_t cam_next; double cam_asked;       /* the run being followed: in step? */
     uint32_t cam_frame; uint64_t cam_got;
     uint8_t cam_asm[65536]; struct { int len, run; uint8_t d[65536]; } camq[CAMQ];            /* frames waiting on the pad: this refresh, the last */
+    int nfc, nfc_heard; wupstream_nfc_t nfc_tag;                    /* NFC: asked for; what the pad last said ('T') */
 };
 
 static void put(wupstream *w, const void *d, int n) { sendto(w->sock, (const char *)d, n, 0, (struct sockaddr *)&w->pad, sizeof w->pad); }
@@ -128,6 +129,14 @@ static void pump(wupstream *w) {                               /* what the pad s
                 w->cam_got = 0; w->cam_parts = 0;
             }
         }
+        if (b[0] == 'T' && n >= 28 && n >= 28 + (b[12] | b[13] << 8) && (b[12] | b[13] << 8) <= 924) {   /* the NFC reader */
+            wupstream_nfc_t *t = &w->nfc_tag;
+            memset(t, 0, sizeof *t);
+            t->present = b[1]; t->protocol = b[2]; t->uid_len = b[3] <= 10 ? b[3] : 10; memcpy(&t->change, b + 4, 4);
+            t->atqa[0] = b[8]; t->atqa[1] = b[9]; t->sak = b[10]; t->whole = b[11] & 1; t->len = b[12] | b[13] << 8;
+            memcpy(t->uid, b + 16, (size_t)t->uid_len); memcpy(t->data, b + 28, (size_t)t->len);
+            w->nfc_heard = 1;
+        }
         if (b[0] == 'I' && n == 136) {
             memcpy(w->report, b + 8, 128); w->have = 1; w->last_in = now(); w->light_pad = b[4];
             refresh_seen(w, w->last_in - (b[2] | b[3] << 8) / 997300.0);   /* (ticks since its refresh: ~997.3 kHz) */
@@ -140,7 +149,7 @@ static void pump(wupstream *w) {                               /* what the pad s
     double t = now();
     if (w->cam && !w->cam_ok && w->cam_cur >= 0 && t - w->cam_asked > 0.3) { put(w, "K\0\0", 4); w->cam_asked = t; w->cam_restarts++; }
     if (t - w->last_hello > 0.25) {                                  /* (version 2: the app's tag after it) */
-        char h[8] = { 'H', 2, (char)(w->mic | w->cam << 1), (char)w->light };
+        char h[8] = { 'H', 2, (char)(w->mic | w->cam << 1 | w->nfc << 2), (char)w->light };
         memcpy(h + 4, w->tag, 4); put(w, h, 8); w->last_hello = t;
     }
     if (w->have && t - w->last_in > 2 && !w->gone) { w->gone = 1; if (w->started) pthread_cond_broadcast(&w->cv); }     /* the pad stopped answering (or left the stream) */
@@ -450,6 +459,16 @@ int wupstream_camera(wupstream *w, uint8_t *h264, int max) {
 void wupstream_backlight(wupstream *w, int level, int keep) {
     if (level > 6) level = 6;
     pthread_mutex_lock(&w->mu); w->light = level < 1 ? 0x40 : level | (keep ? 0x80 : 0); w->last_hello = 0; pthread_mutex_unlock(&w->mu);
+}
+
+int wupstream_nfc(wupstream *w, wupstream_nfc_t *tag) {
+    pthread_mutex_lock(&w->mu);
+    if (!w->nfc) { w->nfc = 1; w->last_hello = 0; }                  /* (asked for with the next hello) */
+    pump(w);
+    int r = !w->nfc_heard ? -1 : w->nfc_tag.present ? 1 : 0;
+    if (tag && w->nfc_heard) *tag = w->nfc_tag;
+    pthread_mutex_unlock(&w->mu);
+    return r;
 }
 
 void wupstream_rumble(wupstream *w, int on) {
