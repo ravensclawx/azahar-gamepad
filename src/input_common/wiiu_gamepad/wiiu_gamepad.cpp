@@ -191,8 +191,7 @@ struct Client::Impl {
     std::mutex frame_mutex;
     std::condition_variable frame_ready;
     std::vector<u32> frame = std::vector<u32>(ScreenWidth * ScreenHeight, 0xFF000000u);
-    std::vector<u32> idle = std::vector<u32>(ScreenWidth * ScreenHeight, 0xFF000000u);
-    bool fresh = false, idle_changed = true;
+    bool fresh = false;
 
     std::mutex audio_mutex;
     std::vector<s16> audio; ///< stereo, 48 kHz, waiting for the stream
@@ -214,6 +213,11 @@ struct Client::Impl {
 
 void Client::Impl::Run() {
     while (!quit) {
+        // only while a game runs: without one the GamePad stays on its Stream screen
+        if (!game_running) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
+        }
         // Stream on a GamePad on this network, announcing itself once a second:
         // looked for two seconds at a time (pairing takes up to about 1.4 s: its announcement, then
         // its screen's refresh measured)
@@ -239,33 +243,27 @@ void Client::Impl::Session(wupstream* pad) {
         std::scoped_lock lock{mic_mutex};
         mic.clear();
     }
+    {
+        std::scoped_lock lock{frame_mutex};
+        fresh = false; // (the last game's)
+    }
     connected = true;
 
     std::vector<u32> picture(ScreenWidth * ScreenHeight, 0xFF000000u);
     std::vector<s16> out, mic_buffer(4096);
     std::vector<u8> camera(100 * 1024);
-    bool listening = false, showing_idle = false;
+    bool listening = false;
     auto last_input = std::chrono::steady_clock::now();
 
-    // a first picture at once: the GamePad leaves its waiting screen as soon as it is paired
-    auto show_idle = [&] {
-        {
-            std::scoped_lock lock{frame_mutex};
-            picture = idle;
-            idle_changed = false;
-        }
-        showing_idle = true;
-        SavePicture(picture);
-        return wupstream_frame(pad, picture.data(), ScreenWidth * 4, WUPSTREAM_BGRA) == 0;
-    };
-    if (!game_running && !show_idle()) {
+    // black until the game's first picture
+    if (wupstream_frame(pad, picture.data(), ScreenWidth * 4, WUPSTREAM_BGRA) != 0) {
         connected = false;
         return;
     }
 
     static wupstream_nfc_t nfc_tag; // (924 bytes of tag: off the stack)
     u32 nfc_change = 0;
-    while (!quit) {
+    while (!quit && game_running) {
         wupstream_input_t in;
         if (wupstream_input(pad, &in) != 0) {
             break; // the GamePad has gone (or left the app)
@@ -317,9 +315,8 @@ void Client::Impl::Session(wupstream* pad) {
             }
         }
 
-        // the NFC reader, while a game runs and someone listens (switched on by the first call): each
-        // change once
-        if (game_running) {
+        // the NFC reader, while someone listens (switched on by the first call): each change once
+        {
             std::scoped_lock lock{nfc_mutex};
             if (nfc_sink) {
                 const int r = wupstream_nfc(pad, &nfc_tag);
@@ -339,21 +336,6 @@ void Client::Impl::Session(wupstream* pad) {
         if (!out.empty()) {
             wupstream_audio(pad, out.data(), static_cast<int>(out.size() / 2));
         }
-
-        // no game: the idle picture (the GamePad keeps it)
-        if (!game_running) {
-            bool changed;
-            {
-                std::scoped_lock lock{frame_mutex};
-                changed = idle_changed;
-            }
-            if ((!showing_idle || changed) && !show_idle()) {
-                break;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(8));
-            continue;
-        }
-        showing_idle = false;
 
         // the next picture; while there is none (paused, a menu open) the GamePad keeps the last
         // one
@@ -421,15 +403,6 @@ void Client::PushFrame(const u8* bgra, std::size_t stride) {
         impl->fresh = true;
     }
     impl->frame_ready.notify_one();
-}
-
-void Client::SetIdlePicture(std::vector<u32> bgra) {
-    if (bgra.size() != ScreenWidth * ScreenHeight) {
-        return;
-    }
-    std::scoped_lock lock{impl->frame_mutex};
-    impl->idle = std::move(bgra);
-    impl->idle_changed = true;
 }
 
 void Client::SetGameRunning(bool running) {

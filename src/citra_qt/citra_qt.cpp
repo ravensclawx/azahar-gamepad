@@ -1813,7 +1813,7 @@ void GMainWindow::ShutdownGame() {
     emit EmulationStopping();
 
 #ifdef ENABLE_WIIU_GAMEPAD
-    // (Azahar's own picture on the Wii U GamePad again)
+    // (the Wii U GamePad goes back to its Stream screen)
     WiiUGamePad::Update(system, false);
 #endif
 

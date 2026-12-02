@@ -30,7 +30,7 @@
       <item>
        <widget class="QLabel" name="help_label">
         <property name="text">
-         <string>Open Azahar on a Wii U GamePad running wup-homebrew, on the same network as this computer. It connects by itself: its buttons, sticks, touch screen and motion sensors work as the 3DS's at once, and it shows the screens and plays the sound.</string>
+         <string>Press - in the Homebrew Menu on a Wii U GamePad for Stream, on the same network as this computer. It connects when a game starts: its buttons, sticks, touch screen and motion sensors work as the 3DS's at once, and it shows the screens and plays the sound.</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>

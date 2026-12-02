@@ -79,8 +79,7 @@ public:
 
     /// The picture while a game runs: 854 x 480, 4 bytes a pixel (B, G, R, x), from any thread
     void PushFrame(const u8* bgra, std::size_t stride);
-    /// No game: this picture instead (854 x 480, 0xAARRGGBB), shown until a game runs
-    void SetIdlePicture(std::vector<u32> bgra);
+    /// The GamePad is connected only while a game runs
     void SetGameRunning(bool running);
 
     /// The sound, as the computer plays it (stereo); resampled to the GamePad's 48 kHz

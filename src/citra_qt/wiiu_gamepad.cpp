@@ -4,13 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <memory>
 #include <vector>
-#include <QFont>
-#include <QImage>
-#include <QObject>
-#include <QPainter>
 #include "audio_core/external_input.h"
 #include "citra_qt/wiiu_gamepad.h"
 #include "common/settings.h"
@@ -82,47 +77,10 @@ Layout::FramebufferLayout GamePadLayout() {
     return layout;
 }
 
-/**
- * Azahar's picture on the GamePad while no game runs: black, Azahar's logo, and under it what to do
- */
-std::vector<u32> IdlePicture() {
-    QImage image(ScreenWidth, ScreenHeight, QImage::Format_RGB32);
-    image.fill(Qt::black);
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const int logo_size = 192, gap = 28, line = 28;
-    const int top = (ScreenHeight - (logo_size + gap + 2 * line + 4)) / 2;
-    const QImage logo =
-        QImage(QStringLiteral(":/icons/default/256x256/azahar.png"))
-            .scaled(logo_size, logo_size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    painter.drawImage((ScreenWidth - logo.width()) / 2, top, logo);
-    QFont font = painter.font();
-    font.setPixelSize(24);
-    font.setWeight(QFont::DemiBold);
-    painter.setFont(font);
-    painter.setPen(Qt::white);
-    const int text_top = top + logo_size + gap;
-    painter.drawText(QRect(0, text_top, ScreenWidth, line), Qt::AlignCenter,
-                     QObject::tr("File > Load File..."));
-    painter.drawText(QRect(0, text_top + line + 4, ScreenWidth, line), Qt::AlignCenter,
-                     QObject::tr("to get started"));
-    painter.end();
-
-    std::vector<u32> pixels(ScreenWidth * ScreenHeight);
-    for (u32 row = 0; row < ScreenHeight; row++) {
-        std::memcpy(&pixels[row * ScreenWidth], image.constScanLine(row), ScreenWidth * 4);
-    }
-    return pixels;
-}
-
 } // Anonymous namespace
 
 void Init(Core::System& system) {
     AudioCore::SetExternalMicrophone(std::make_shared<GamePadMicrophone>());
-    if (Client* client = InputCommon::WiiUGamePad::Get()) {
-        client->SetIdlePicture(IdlePicture());
-    }
     Update(system, false);
 }
 
