@@ -6,7 +6,7 @@ on:
     tags: [ "*" ]
   pull_request:
     branches: [ master ]
-  workflow_dispatch:   # (wup-azahar: GitHub runs no push events on this fork; a release is started by hand on its tag)
+  workflow_dispatch:   # (azahar-gamepad: GitHub runs no push events on this fork; a release is started by hand on its tag)
 
 permissions:
   id-token: write
@@ -207,7 +207,7 @@ jobs:
           sbom-path: artifacts/windows-${{ matrix.target }}.spdx.json
 
   android:
-    # (Azahar's own: wup-azahar adds the Wii U GamePad to the desktop builds)
+    # (Azahar's own: azahar-gamepad adds the Wii U GamePad to the desktop builds)
     if: ${{ github.repository == 'azahar-emu/azahar' }}
     runs-on: ubuntu-latest
     strategy:
@@ -291,7 +291,7 @@ jobs:
           sbom-path: src/android/app/artifacts/android-${{ matrix.target }}.spdx.json
 
   docker:
-    # (Azahar's own: wup-azahar adds the Wii U GamePad to the desktop builds)
+    # (Azahar's own: azahar-gamepad adds the Wii U GamePad to the desktop builds)
     if: ${{ github.repository == 'azahar-emu/azahar' }}
     strategy:
       fail-fast: false
@@ -340,7 +340,7 @@ jobs:
             artifacts/*.dockerimage
           sbom-path: artifacts/docker-room.spdx.json
 
-  # wup-azahar: a version tag publishes the desktop builds as a release, named for people (release-notes.md)
+  # azahar-gamepad: a version tag publishes the desktop builds as a release, named for people (release-notes.md)
   release:
     if: ${{ github.ref_type == 'tag' && github.repository != 'azahar-emu/azahar' }}
     needs: [linux-x86_64, windows]
@@ -359,12 +359,12 @@ jobs:
           find builds -type f | sort
           V="${GITHUB_REF_NAME}"
           mkdir -p dist
-          f=$(find builds -name '*.AppImage' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Linux-x86_64.AppImage"
-          f=$(find builds -path '*windows-msvc*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64.zip"
-          f=$(find builds -path '*windows-msvc*' -name '*.exe' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64-installer.exe"
+          f=$(find builds -name '*.AppImage' | head -1); [ -n "$f" ] && cp "$f" "dist/azahar-gamepad-${V}-Linux-x86_64.AppImage"
+          f=$(find builds -path '*windows-msvc*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/azahar-gamepad-${V}-Windows-x86_64.zip"
+          f=$(find builds -path '*windows-msvc*' -name '*.exe' | head -1); [ -n "$f" ] && cp "$f" "dist/azahar-gamepad-${V}-Windows-x86_64-installer.exe"
           ls -la dist
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --title "wup-azahar ${GITHUB_REF_NAME}"
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --title "azahar-gamepad ${GITHUB_REF_NAME}"
           --notes-file .github/release-notes.md

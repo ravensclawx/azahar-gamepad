@@ -13,4 +13,4 @@
 
 Emulation › Configure › Controls › **GamePad**: the bottom screen alone or Side by Side, the sound on the GamePad, the computer or both, its microphone and motion sensors. Its camera: Configure › System › Camera › Camera Image Source › **Wii U GamePad**.
 
-Based on Azahar (GPL-2.0-or-later). wup-azahar is not made by the Azahar team; bugs with the GamePad belong here, not with them.
+Based on Azahar (GPL-2.0-or-later). azahar-gamepad is not made by the Azahar team; bugs with the GamePad belong here, not with them.
