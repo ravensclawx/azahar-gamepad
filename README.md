@@ -8,7 +8,7 @@ the right one the C-Stick), tilt and turn it (its motion sensors are the 3DS's),
 into its microphone and use its camera as the 3DS's. Home goes back to the Homebrew Menu. No Wii U needed.
 
 - **Download:** [Releases](https://github.com/ravensclawx/wup-azahar/releases): Windows, Linux.
-- **On the GamePad:** get **Azahar** from the Homebrew Menu's App Store (+) and open it. The two find each other on
+- **On the GamePad:** get **WUP Stream** from the Homebrew Menu's App Store (+) and open it. The two find each other on
   the network by themselves, and pair only with each other. The GamePad works at once, beside your own mappings.
 - **Settings:** Emulation › Configure › Controls › GamePad: Screen Layout (Bottom Screen, or Side by Side), Use Integer
   Scaling, Enable Linear Filtering, the sound's Output (GamePad, Computer or Both), the GamePad's microphone and motion
@@ -19,7 +19,7 @@ engine, merged into the 3DS's in `src/core/hle/service/hid/wiiu_gamepad.h`), `sr
 GamePad shows and plays), `RendererBase::SetFrameOutput` (the screens read back from every renderer: OpenGL, Vulkan,
 Software), `src/audio_core/external_input.cpp` (its microphone), `src/citra_qt/camera/wiiu_gamepad_camera.cpp` (its
 camera, decoded with FFmpeg), `src/input_common/wiiu_gamepad/wupstream` (the stream: H.264 for the GamePad's decoder
-with x264, patched: `dist/wiiu_gamepad/x264`, `.ci/x264.sh`), `gamepad/` (the GamePad app). Building: as Azahar, plus
+with x264, patched: `dist/wiiu_gamepad/x264`, `.ci/x264.sh`). Building: as Azahar, plus
 x264 with the GamePad's patch (`.ci/x264.sh`, then `PKG_CONFIG_PATH=<its prefix>/lib/pkgconfig`), or
 `-DENABLE_WIIU_GAMEPAD=OFF`. This is a fork of Azahar, not made by the Azahar team: bugs with the GamePad belong here.
 

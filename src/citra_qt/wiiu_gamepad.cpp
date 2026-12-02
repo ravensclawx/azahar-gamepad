@@ -84,7 +84,6 @@ Layout::FramebufferLayout GamePadLayout() {
 
 /**
  * Azahar's picture on the GamePad while no game runs: black, Azahar's logo, and under it what to do
- * (as the GamePad app's waiting screen is laid out: gamepad/waiting.h)
  */
 std::vector<u32> IdlePicture() {
     QImage image(ScreenWidth, ScreenHeight, QImage::Format_RGB32);

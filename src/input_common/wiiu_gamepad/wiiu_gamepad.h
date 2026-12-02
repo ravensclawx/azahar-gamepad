@@ -11,10 +11,10 @@
 #include "common/math_util.h"
 #include "common/vector_math.h"
 
-// The Wii U GamePad as the 3DS's touch screen, over Wi-Fi: the Azahar app on a GamePad running
+// The Wii U GamePad as the 3DS's touch screen, over Wi-Fi: WUP Stream on a GamePad running
 // wup-homebrew (github.com/ravensclawx/wup-homebrew) shows the screens and plays the sound, and
-// sends back its buttons, sticks, touches, motion, microphone and camera. It pairs with Azahar
-// alone ("AZHR": wupstream/wupstream.h).
+// sends back its buttons, sticks, touches, motion, microphone and camera. (wupstream/: WUP
+// Stream's library, copied by its tools/vendor.py.)
 //
 // A thread of its own looks for the GamePad and, once found, streams to it. The emulator hands over
 // what it makes (PushFrame, PushAudio) and reads the GamePad (the "wiiu_gamepad" input engine,

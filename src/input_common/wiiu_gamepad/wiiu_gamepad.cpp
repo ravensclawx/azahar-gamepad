@@ -23,7 +23,6 @@ namespace InputCommon::WiiUGamePad {
 
 namespace {
 
-constexpr char AppTag[] = "AZHR";     ///< The Azahar app on the GamePad (gamepad/app.h)
 constexpr float StickRange = 1100.0f; ///< the sticks at full tilt (measured on a GamePad)
 constexpr float StickDeadzone = 0.06f;
 
@@ -215,10 +214,10 @@ struct Client::Impl {
 
 void Client::Impl::Run() {
     while (!quit) {
-        // the Azahar app on a GamePad on this network, announcing itself ("AZHR") once a second:
+        // WUP Stream on a GamePad on this network, announcing itself once a second:
         // looked for two seconds at a time (pairing takes up to about 1.4 s: its announcement, then
         // its screen's refresh measured)
-        wupstream* pad = wupstream_open_app(nullptr, 2000, AppTag);
+        wupstream* pad = wupstream_open(nullptr, 2000, "Azahar");
         if (!pad) {
             continue;
         }

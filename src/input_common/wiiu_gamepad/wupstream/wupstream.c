@@ -1,4 +1,4 @@
-/* libwupstream: the PC side of wupstream's stream (protocol: pad/stream/stream.c). Video is x264 with the GamePad patch
+/* libwupstream: the PC side of wupstream's stream (protocol: pad/main.c). Video is x264 with the GamePad patch
  * (x264-drh-mode.patch: no slice headers, no planar prediction), set up as Sunshine for the GamePad did it, which
  * played on the real pad; each frame's slice data, without start code, NAL header and emulation prevention bytes,
  * goes in UDP packets straight into the pad's decoder ring. */
@@ -29,7 +29,7 @@ static void nap(void) { struct timespec t = { 0, 1000000 }; nanosleep(&t, 0); }
 #endif
 
 struct wupstream {
-    char tag[4];                                                     /* the GamePad app it streams to ("WUPS": WUP Stream) */
+    char name[24];                                                   /* the program's, for the GamePad to show */
     int sock;
     struct sockaddr_in pad;
     x264_t *enc;
@@ -53,6 +53,8 @@ struct wupstream {
     int cam_cur, cam_ok, cam_restarts, cam_dropn, cam_idr; uint32_t cam_next; double cam_asked;       /* the run being followed: in step? */
     uint32_t cam_frame; uint64_t cam_got;
     uint8_t cam_asm[65536]; struct { int len, run; uint8_t d[65536]; } camq[CAMQ];            /* frames waiting on the pad: this refresh, the last */
+    int sensorbar, home_light;                                       /* (in every hello) */
+    int ir_id, ir_done, ir_result, ir_n; uint32_t ir_us[WUPSTREAM_IR_MAX];   /* infrared: the request waiting; its answer */
     int nfc, nfc_heard; wupstream_nfc_t nfc_tag;                    /* NFC: asked for; what the pad last said ('T') */
 };
 
@@ -137,6 +139,10 @@ static void pump(wupstream *w) {                               /* what the pad s
             memcpy(t->uid, b + 16, (size_t)t->uid_len); memcpy(t->data, b + 28, (size_t)t->len);
             w->nfc_heard = 1;
         }
+        if (b[0] == 'Y' && n >= 12 && b[1] == w->ir_id && !w->ir_done) {   /* infrared: the answer */
+            int c = b[8] | b[9] << 8, r32; memcpy(&r32, b + 4, 4);
+            if (c <= WUPSTREAM_IR_MAX && n >= 12 + 4 * c) { memcpy(w->ir_us, b + 12, 4u * (size_t)c); w->ir_n = c; w->ir_result = r32; w->ir_done = 1; }
+        }
         if (b[0] == 'I' && n == 136) {
             memcpy(w->report, b + 8, 128); w->have = 1; w->last_in = now(); w->light_pad = b[4];
             refresh_seen(w, w->last_in - (b[2] | b[3] << 8) / 997300.0);   /* (ticks since its refresh: ~997.3 kHz) */
@@ -148,27 +154,22 @@ static void pump(wupstream *w) {                               /* what the pad s
     }
     double t = now();
     if (w->cam && !w->cam_ok && w->cam_cur >= 0 && t - w->cam_asked > 0.3) { put(w, "K\0\0", 4); w->cam_asked = t; w->cam_restarts++; }
-    if (t - w->last_hello > 0.25) {                                  /* (version 2: the app's tag after it) */
-        char h[8] = { 'H', 2, (char)(w->mic | w->cam << 1 | w->nfc << 2), (char)w->light };
-        memcpy(h + 4, w->tag, 4); put(w, h, 8); w->last_hello = t;
+    if (t - w->last_hello > 0.25) {
+        char h[32] = { 'H', 3, (char)(w->mic | w->cam << 1 | w->nfc << 2 | w->sensorbar << 3), (char)w->light, (char)w->home_light };
+        memcpy(h + 8, w->name, 24); put(w, h, 32); w->last_hello = t;
     }
     if (w->have && t - w->last_in > 2 && !w->gone) { w->gone = 1; if (w->started) pthread_cond_broadcast(&w->cv); }     /* the pad stopped answering (or left the stream) */
 }
 
 static void *sender(void *arg);
-/* a GamePad's announcement for this tag: version 2 with it, or (WUP Stream's "WUPS") version 1 */
-static int beacon_ok(const uint8_t *b, int n, const char *tag) {
-    if (n >= 8 && b[1] >= 2) return !memcmp(b + 4, tag, 4);
-    return !memcmp(tag, "WUPS", 4);
-}
-wupstream *wupstream_open(const char *ip, int timeout_ms) { return wupstream_open_app(ip, timeout_ms, "WUPS"); }
-wupstream *wupstream_open_app(const char *ip, int timeout_ms, const char *tag) {
+wupstream *wupstream_open(const char *ip, int timeout_ms, const char *name) {
 #ifdef _WIN32
     WSADATA wd; WSAStartup(MAKEWORD(2, 2), &wd); timeBeginPeriod(1);
 #endif
     wupstream *w = calloc(1, sizeof *w); if (w) { w->cam_run_out = w->cam_cur = -1; w->cam_ok = 1; if (getenv("WUPSTREAM_CAMDROP")) w->cam_dropn = atoi(getenv("WUPSTREAM_CAMDROP")); }
-    if (!w || !tag || strlen(tag) != 4) { free(w); return 0; }
-    memcpy(w->tag, tag, 4);
+    if (!w) return 0;
+    for (int i = 0; name && i < 24 && name[i]; i++) w->name[i] = name[i];
+    w->ir_done = 1;
     w->sock = (int)socket(AF_INET, SOCK_DGRAM, 0);                   /* (its own port: several GamePads, several programs) */
     struct sockaddr_in me = { 0 };
     me.sin_family = AF_INET;
@@ -197,7 +198,7 @@ wupstream *wupstream_open_app(const char *ip, int timeout_ms, const char *tag) {
         while (ok && !w->pad.sin_addr.s_addr) {
             uint8_t b[16]; struct sockaddr_in from; socklen_t fl = sizeof from;
             int got = (int)recvfrom(find, (char *)b, sizeof b, 0, (struct sockaddr *)&from, &fl);
-            if (got >= 1 && b[0] == 'B' && beacon_ok(b, got, w->tag)) w->pad.sin_addr = from.sin_addr;   /* (its app's pads alone) */
+            if (got >= 2 && b[0] == 'B' && b[1] == 3) w->pad.sin_addr = from.sin_addr;
             else if (now() > end) ok = 0;
             else nap();
         }
@@ -469,6 +470,42 @@ int wupstream_nfc(wupstream *w, wupstream_nfc_t *tag) {
     if (tag && w->nfc_heard) *tag = w->nfc_tag;
     pthread_mutex_unlock(&w->mu);
     return r;
+}
+
+/* A request is said every 50 ms until it is answered: the GamePad does it once (by its id) and says the answer again. */
+static int ir(wupstream *w, int kind, uint32_t arg, const uint32_t *us, int n, double limit) {
+    uint8_t m[12 + 4 * WUPSTREAM_IR_MAX] = { 'X' };
+    if (n < 0 || n > WUPSTREAM_IR_MAX) return -1;
+    pthread_mutex_lock(&w->mu);
+    if (!w->ir_done) { pthread_mutex_unlock(&w->mu); return -1; }   /* (one at a time) */
+    w->ir_id = w->ir_id % 255 + 1; w->ir_done = 0;
+    m[1] = (uint8_t)w->ir_id; m[2] = (uint8_t)kind; memcpy(m + 4, &arg, 4); m[8] = (uint8_t)n; m[9] = (uint8_t)(n >> 8);
+    if (n) memcpy(m + 12, us, 4u * (size_t)n);
+    double t0 = now(), last = 0; int r = -1;
+    while (!w->gone && now() - t0 < limit) {
+        if (now() - last > 0.05) { put(w, m, 12 + 4 * n); last = now(); }
+        pump(w);
+        if (w->ir_done) { r = w->ir_result; break; }
+        pthread_mutex_unlock(&w->mu); nap(); pthread_mutex_lock(&w->mu);
+    }
+    w->ir_done = 1;
+    pthread_mutex_unlock(&w->mu);
+    return r;
+}
+int wupstream_ir_send(wupstream *w, uint32_t carrier_hz, const uint32_t *us, int n) {
+    return n < 1 ? -1 : ir(w, 1, carrier_hz, us, n, 6);
+}
+int wupstream_ir_learn(wupstream *w, uint32_t *us, int max, int wait_ms) {
+    if (wait_ms > 15000) wait_ms = 15000;
+    int r = ir(w, 2, (uint32_t)wait_ms, 0, 0, wait_ms / 1000.0 + 3);
+    if (r <= 0) return r;
+    int n = w->ir_n < max ? w->ir_n : max;
+    memcpy(us, w->ir_us, 4u * (size_t)n);
+    return n;
+}
+void wupstream_sensorbar(wupstream *w, int on) { pthread_mutex_lock(&w->mu); w->sensorbar = on != 0; w->last_hello = 0; pthread_mutex_unlock(&w->mu); }
+void wupstream_home_light(wupstream *w, int percent) {
+    pthread_mutex_lock(&w->mu); w->home_light = percent < 0 ? 0 : percent > 100 ? 100 : percent; w->last_hello = 0; pthread_mutex_unlock(&w->mu);
 }
 
 void wupstream_rumble(wupstream *w, int on) {

@@ -1,6 +1,6 @@
 /* libwupstream: draw to a Wii U GamePad running wupstream, play sound on it and read its controls, over Wi-Fi.
  *
- *   wupstream *pad = wupstream_open(NULL, 30000);         // the first GamePad waiting on the network (or its IP address)
+ *   wupstream *pad = wupstream_open(NULL, 30000, "My App");   // the first GamePad waiting on the network (or its IP address)
  *   while (wupstream_input(pad, &in) == 0) {        // the controls; nonzero once the pad is gone
  *       ... draw 854 x 480 pixels ...
  *       wupstream_frame(pad, pixels, 854 * 4, WUPSTREAM_RGBA);   // returns when it has gone out: one per refresh
@@ -43,11 +43,10 @@ typedef struct {
     uint8_t report[128];                         /* the whole input report, as the GamePad has it */
 } wupstream_input_t;
 
-wupstream *wupstream_open(const char *ip, int timeout_ms);   /* NULL ip: the first GamePad waiting; NULL if none answered.
-                                                                Several GamePads: one wupstream each. WUP Stream's app. */
-wupstream *wupstream_open_app(const char *ip, int timeout_ms, const char *tag);   /* the same, for one GamePad app: its
-                                                                4-character tag ("MLDS": the melonDS app). It and that app
-                                                                stream only to each other */
+wupstream *wupstream_open(const char *ip, int timeout_ms, const char *name);   /* NULL ip: the first GamePad waiting in
+                                                                WUP Stream; NULL if none answered. name: your program's, up
+                                                                to 24 letters: the GamePad shows it. A GamePad takes one
+                                                                program at a time. Several GamePads: one wupstream each */
 int wupstream_frame(wupstream *w, const void *pixels, int stride, int format);   /* 0, or -1: the GamePad is gone; paced to its refresh */
 int wupstream_audio(wupstream *w, const int16_t *lr, int frames);                /* 16-bit L,R pairs at 48 kHz */
 int wupstream_mic(wupstream *w, int16_t *samples, int max);       /* the microphone: 16-bit mono, 48 kHz; -> how many
@@ -74,6 +73,15 @@ typedef struct {
 } wupstream_nfc_t;
 int wupstream_nfc(wupstream *w, wupstream_nfc_t *tag);   /* 1 a tag is there (*tag), 0 none, -1 nothing heard from the
                                                             reader yet (starting, or a GamePad app without NFC) */
+/* Infrared, through the port on the GamePad's top edge. The times are in microseconds: on, off, on, ... (an odd count, up
+ * to 340). These wait for the GamePad's answer: call them from a thread that may (the picture goes on meanwhile; while a
+ * code is being learned it stands still for a moment). -> 0 sent, or < 0 */
+#define WUPSTREAM_IR_MAX 340
+int wupstream_ir_send(wupstream *w, uint32_t carrier_hz, const uint32_t *us, int n);
+int wupstream_ir_learn(wupstream *w, uint32_t *us, int max, int wait_ms);   /* a remote pointed at the top edge: how many
+                                                            times, 0: none came, < 0: an error. Up to 15 s */
+void wupstream_sensorbar(wupstream *w, int on);                    /* the lights above the screen, for Wii Remotes */
+void wupstream_home_light(wupstream *w, int percent);              /* the HOME button's light, 0..100 */
 void wupstream_rumble(wupstream *w, int on);                       /* the motor on or off (it stops by itself if the program does) */
 void wupstream_backlight(wupstream *w, int level, int keep);       /* the screen's brightness, 1..6, or 0: the backlight off,
                                                                       while this program runs; keep: also make it wupstream's
