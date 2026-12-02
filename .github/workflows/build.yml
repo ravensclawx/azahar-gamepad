@@ -101,109 +101,6 @@ jobs:
             artifacts/*.AppImage
           sbom-path: artifacts/linux-x86_64-${{ matrix.target }}.spdx.json
 
-  linux-arm64:
-    runs-on: ubuntu-24.04-arm
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ["clang", "gcc-nopch"]
-    container:
-      image: opensauce04/azahar-build-environment:latest
-      options: -u 1001
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CCACHE_SLOPPINESS: time_macros
-      OS: linux
-      TARGET: ${{ matrix.target }}
-      CACHE_ENABLED: ${{ github.ref_type != 'tag' }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - name: Set up cache
-        if: ${{ env.CACHE_ENABLED == 'true' }}
-        uses: actions/cache@v5
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ github.job }}-${{ matrix.target }}-${{ github.sha }}
-          restore-keys: |
-            ${{ github.job }}-${{ matrix.target }}-
-      - name: Build
-        run: ./.ci/linux.sh
-
-  macos:
-    runs-on: 'macos-26'
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_COMPILERCHECK: content
-      CCACHE_SLOPPINESS: time_macros
-      CACHE_ENABLED: ${{ github.ref_type != 'tag' }}
-      OS: macos
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - name: Set up cache
-        if: ${{ env.CACHE_ENABLED == 'true' }}
-        uses: actions/cache@v5
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-
-      - name: Install tools
-        run: brew install ccache ninja spirv-tools nasm   # (nasm: x264's x86 code, for the Wii U GamePad)
-      - name: Install Conan
-        uses: conan-io/setup-conan@v1
-      - name: Build FFmpeg
-        run: conan install
-               --output-folder=$HOME/conan
-               --generator=CMakeToolchain
-               --build=missing
-               -s os.version=13.4
-               -o "*:shared=True"
-               -o "*:with_libfdk_aac=False"
-               --requires=ffmpeg/7.1.5
-               -c "ffmpeg/*:tools.build:sharedlinkflags+=['-Wl,-flat_namespace']"
-               -c "ffmpeg/*:tools.build:exelinkflags+=['-Wl,-flat_namespace']"
-      - name: Build (arm64)
-        run: BUILD_ARCH=arm64 ./.ci/macos.sh
-      - name: Build (x86_64)
-        run: BUILD_ARCH=x86_64 ./.ci/macos.sh
-      - name: Create universal app
-        run: ./.ci/macos-universal.sh
-      - name: Prepare for packing
-        run: |
-          mkdir build/bundle
-          cp -r build/x86_64/bundle build/bundle/x86_64
-          cp -r build/arm64/bundle build/bundle/arm64
-          cp -r build/universal/bundle build/bundle/universal
-      - name: Pack
-        env:
-          PACK_INDIVIDUALLY: 1
-        run: ./.ci/pack.sh
-      - name: Generate SBOM
-        if: ${{ github.ref_type == 'tag' }}
-        uses: anchore/sbom-action@v0
-        with:
-          path: build/
-          format: spdx-json
-          output-file: artifacts/macos.spdx.json
-          upload-artifact: false
-      - name: Upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.OS }}
-          path: artifacts/
-      - name: Attest artifacts
-        if: ${{ github.ref_type == 'tag' }}
-        uses: actions/attest@v4
-        with:
-          subject-path: |
-            artifacts/*.zip
-          sbom-path: artifacts/macos.spdx.json
-
   windows:
     strategy:
       fail-fast: false
@@ -211,13 +108,7 @@ jobs:
         include:
         - target: msvc
           os: windows-latest
-        - target: mxe
-          os: ubuntu-latest
-          container:
-            image: opensauce04/azahar-build-environment:latest
-            options: -u 1001
     runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container }}
     defaults:
       run:
         shell: 'bash'
@@ -283,9 +174,6 @@ jobs:
       - name: Build (MSVC)
         if: ${{ matrix.target == 'msvc' }}
         run: ./.ci/win-msvc.sh
-      - name: Build (MXE)
-        if: ${{ matrix.target == 'mxe' }}
-        run: ./.ci/win-mxe.sh
       - name: Generate installer (MSVC)
         if: ${{ github.ref_type == 'tag' && matrix.target == 'msvc' }}
         run: |
@@ -294,14 +182,6 @@ jobs:
           mkdir ..\..\artifacts 2> NUL
           move /y *.exe ..\..\artifacts\
         shell: cmd
-      - name: Generate installer (MXE)
-        if: ${{ github.ref_type == 'tag' && matrix.target == 'mxe' }}
-        run: |
-          export PATH="/opt/mxe/usr/bin:${PATH}" # TODO: Why do we have to do this if it's in the image?
-          cd src/installer
-          x86_64-w64-mingw32.shared-makensis -DPRODUCT_VARIANT=${{ matrix.target }} -DPRODUCT_VERSION=${{ github.ref_name }} citra.nsi
-          mkdir -p ../../artifacts
-          mv ./*.exe ../../artifacts/
       - name: Pack
         run: ./.ci/pack.sh
       - name: Generate SBOM
@@ -463,7 +343,7 @@ jobs:
   # wup-azahar: a version tag publishes the desktop builds as a release, named for people (release-notes.md)
   release:
     if: ${{ github.ref_type == 'tag' && github.repository != 'azahar-emu/azahar' }}
-    needs: [linux-x86_64, macos, windows]
+    needs: [linux-x86_64, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -480,7 +360,6 @@ jobs:
           V="${GITHUB_REF_NAME}"
           mkdir -p dist
           f=$(find builds -name '*.AppImage' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Linux-x86_64.AppImage"
-          f=$(find builds -path '*macos*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-macOS.zip"
           f=$(find builds -path '*windows-msvc*' -name '*.zip' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64.zip"
           f=$(find builds -path '*windows-msvc*' -name '*.exe' | head -1); [ -n "$f" ] && cp "$f" "dist/wup-azahar-${V}-Windows-x86_64-installer.exe"
           ls -la dist

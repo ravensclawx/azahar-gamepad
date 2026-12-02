@@ -8,10 +8,9 @@
 
 | System | File |
 |---|---|
-| macOS (Apple silicon and Intel) | `wup-azahar-…-macOS.zip`: unzip, then right-click **Azahar** › **Open** the first time (it is not notarized), and allow it to find devices on your local network |
 | Windows | `wup-azahar-…-Windows-x86_64.zip` (or the installer) |
 | Linux | `wup-azahar-…-Linux-x86_64.AppImage`: make it executable and run it |
 
-Emulation › Configure › Controls › **GamePad**: the bottom screen alone or Side by Side, the sound on the GamePad, the computer or both, its microphone and motion sensors. Its camera: Configure › System › Camera › Camera Image Source › **Wii U GamePad** (not in the Intel macOS build, which has no FFmpeg).
+Emulation › Configure › Controls › **GamePad**: the bottom screen alone or Side by Side, the sound on the GamePad, the computer or both, its microphone and motion sensors. Its camera: Configure › System › Camera › Camera Image Source › **Wii U GamePad**.
 
 Based on Azahar (GPL-2.0-or-later). wup-azahar is not made by the Azahar team; bugs with the GamePad belong here, not with them.

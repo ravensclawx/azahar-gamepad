@@ -7,7 +7,7 @@ over Wi-Fi: touch it with your finger or the stylus, play with its buttons and s
 the right one the C-Stick), tilt and turn it (its motion sensors are the 3DS's), hear the sound on its speakers, talk
 into its microphone and use its camera as the 3DS's. Home goes back to the Homebrew Menu. No Wii U needed.
 
-- **Download:** [Releases](https://github.com/ravensclawx/wup-azahar/releases): macOS, Windows, Linux.
+- **Download:** [Releases](https://github.com/ravensclawx/wup-azahar/releases): Windows, Linux.
 - **On the GamePad:** get **Azahar** from the Homebrew Menu's App Store (+) and open it. The two find each other on
   the network by themselves, and pair only with each other. The GamePad works at once, beside your own mappings.
 - **Settings:** Emulation › Configure › Controls › GamePad: Screen Layout (Bottom Screen, or Side by Side), Use Integer
