@@ -1,6 +1,6 @@
-**Azahar with the Wii U GamePad as the 3DS's touch screen**, now with **amiibo**: put one on the GamePad's NFC touchpoint while a game runs and Azahar loads it.
+**Azahar with the Wii U GamePad as the 3DS's touch screen**, with amiibo: put one on the GamePad's NFC touchpoint while a game runs and Azahar loads it.
 
-**New:** connects to **Stream**, built into the Homebrew Menu. There is no Azahar app to install on the GamePad any more; delete the old one.
+**New:** connects when a game starts, and the GamePad goes back to **Stream** when the game ends. If you still have the old Azahar app on the GamePad, delete it.
 
 1. On the GamePad, with [wup-homebrew](https://github.com/ravensclawx/wup-homebrew) 2.8 or later: press **-** for **Stream**.
 2. On your computer, on the same network: download Azahar below and open it. If Windows asks about networks, choose **Allow**.
