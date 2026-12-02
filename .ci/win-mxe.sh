@@ -11,7 +11,7 @@ export PKG_CONFIG_PATH_x86_64_w64_mingw32_shared="$PWD/build-x264/lib/pkgconfig"
 mkdir build && cd build
 
 if [ "$GITHUB_REF_TYPE" == "tag" ]; then
-	export EXTRA_CMAKE_FLAGS=(-DENABLE_QT_UPDATE_CHECKER=ON)
+	export EXTRA_CMAKE_FLAGS=(-DENABLE_QT_UPDATE_CHECKER=OFF)
 fi
 
 x86_64-w64-mingw32.shared-cmake .. \
