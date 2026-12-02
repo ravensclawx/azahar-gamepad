@@ -214,7 +214,7 @@ struct Client::Impl {
 
 void Client::Impl::Run() {
     while (!quit) {
-        // WUP Stream on a GamePad on this network, announcing itself once a second:
+        // Stream on a GamePad on this network, announcing itself once a second:
         // looked for two seconds at a time (pairing takes up to about 1.4 s: its announcement, then
         // its screen's refresh measured)
         wupstream* pad = wupstream_open(nullptr, 2000, "Azahar");

@@ -1,4 +1,4 @@
-/* libwupstream: the PC side of wupstream's stream (protocol: pad/main.c). Video is x264 with the GamePad patch
+/* libwupstream: the PC side of wupstream's stream (protocol: ../wup-menu/streamer/main.c). Video is x264 with the GamePad patch
  * (x264-drh-mode.patch: no slice headers, no planar prediction), set up as Sunshine for the GamePad did it, which
  * played on the real pad; each frame's slice data, without start code, NAL header and emulation prevention bytes,
  * goes in UDP packets straight into the pad's decoder ring. */
@@ -204,6 +204,7 @@ wupstream *wupstream_open(const char *ip, int timeout_ms, const char *name) {
         }
         closesocket(find);
         if (!ok) { wupstream_close(w); return 0; }
+        if (end < now() + 6) end = now() + 6;                        /* (there is one: its menu starts the Streamer first) */
     }
     while (!w->have || !w->locked) {                                 /* hello until it answers, and we know where its screen's refresh is */
         pump(w);

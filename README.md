@@ -8,7 +8,7 @@ the right one the C-Stick), tilt and turn it (its motion sensors are the 3DS's),
 into its microphone and use its camera as the 3DS's. Home goes back to the Homebrew Menu. No Wii U needed.
 
 - **Download:** [Releases](https://github.com/ravensclawx/wup-azahar/releases): Windows, Linux.
-- **On the GamePad:** get **WUP Stream** from the Homebrew Menu's App Store (+) and open it. The two find each other on
+- **On the GamePad:** press **-** in the Homebrew Menu (2.8 or later) for **Stream**. The two find each other on
   the network by themselves, and pair only with each other. The GamePad works at once, beside your own mappings.
 - **Settings:** Emulation › Configure › Controls › GamePad: Screen Layout (Bottom Screen, or Side by Side), Use Integer
   Scaling, Enable Linear Filtering, the sound's Output (GamePad, Computer or Both), the GamePad's microphone and motion
